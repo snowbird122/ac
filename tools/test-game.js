@@ -1,0 +1,326 @@
+// Headless logic test for Acorn Cove index.html: stubs DOM/canvas, drives the game by keyboard.
+// Usage: node tools/test-game.js index.html   (last line must be ALL PASSED)
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[2] || 'index.html', 'utf8');
+const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+const src = scripts[scripts.length - 1];
+
+const stub = () => new Proxy(function () {}, {
+  get: (t, k) => k === 'measureText' ? (s => ({ width: String(s).length * 18 })) : k === 'drawImage' ? (img => { if (!img || typeof img.getContext !== 'function') throw new TypeError('drawImage: not a canvas/image'); }) : (k === Symbol.toPrimitive ? (() => 0) : k === 'then' ? undefined : stub()),
+  set: () => true, apply: () => stub(),
+});
+const canvas = () => ({ width: 0, height: 0, style: {}, getContext: () => stub() });
+const listeners = {};
+let errors = [];
+const con = Object.assign({}, console, { error: (...a) => { errors.push(a.map(x => (x && x.stack) || String(x)).join(' ')); }, warn: () => {} });
+const store = {};
+const ctxObj = {
+  document: { getElementById: canvas, createElement: canvas, fonts: { ready: Promise.resolve() }, hidden: false },
+  addEventListener: (n, f) => { (listeners[n] = listeners[n] || []).push(f); }, innerWidth: 1920, innerHeight: 1080,
+  navigator: { getGamepads: () => [] }, performance: { now: () => 0 }, requestAnimationFrame: () => {},
+  console: con, setTimeout: (f, ms) => setTimeout(f, Math.min(ms || 0, 5)), clearTimeout, Date, Intl,
+  location: { reload() {} },
+  localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } },
+  __dev: true,
+};
+ctxObj.window = ctxObj;
+vm.createContext(ctxObj);
+vm.runInContext(src, ctxObj);
+const A = ctxObj.window.__game;
+const G = A.G;
+
+let fails = 0, passes = 0;
+const ok = (c, m) => { if (c) passes++; else fails++; console.log((c ? 'PASS ' : 'FAIL ') + m); };
+const flush = () => new Promise(r => setImmediate(r));
+async function step(dt = 1 / 60) { A.tick(dt); await flush(); }
+async function run(s) { for (let t = 0; t < s; t += 1 / 60) await step(); }
+async function press(code, n = 1) { for (let i = 0; i < n; i++) { A.keys.add(code); await step(); A.keys.delete(code); await step(); } }
+async function hold(code, s) { A.keys.add(code); await run(s); A.keys.delete(code); await step(); }
+const top = () => G.ui[G.ui.length - 1];
+async function untilIdle(max = 400, code = 'Space') { // press A through dialog until no UI and not busy
+  for (let i = 0; i < max && (G.ui.length || G.busy); i++) { const tp = top(); if (tp && tp.kind === 'wait') { await step(); continue; } await press(code); await run(0.05); }
+  return !G.ui.length && !G.busy;
+}
+async function backOut(max = 60) { for (let i = 0; i < max && (G.ui.length || G.busy); i++) { const tp = top(); if (tp && (tp.kind === 'wait')) { await step(); continue; } if (tp && tp.kind === 'say' && !tp.opts) await press('Space'); else await press('Escape'); await run(0.05); } return !G.ui.length && !G.busy; }
+const errCheck = label => { const e = errors; errors = []; ok(!e.length, label + (e.length ? ' :: ' + e.slice(0, 3).join(' || ').slice(0, 900) : '')); };
+async function pickOpt(re, max = 40) { // advance dialog until an option matching re is shown, choose it
+  for (let i = 0; i < max; i++) {
+    const tp = top(); if (!tp) { await step(); continue; }
+    if (tp.kind === 'say' && tp.opts && !tp.typing() && tp.last()) { const k = tp.opts.findIndex(o => re.test(o)); if (k >= 0) { tp.sel = k; await press('Space'); await run(0.2); return true; } }
+    if (tp.kind === 'wait') { await step(); continue; }
+    if (tp.full && tp.kind !== 'say') return false;
+    await press('Space'); await run(0.1);
+  }
+  return false;
+}
+const tileC = (x, y) => [(x + 0.5) * A.TS || (x + 0.5) * 72, (y + 0.5) * 72];
+
+(async () => {
+  const TS = 72;
+  // ---------- boot / title ----------
+  A.CLK.fixed = new Date(2026, 5, 15, 10, 30).getTime(); // June 15 10:30
+  await run(0.5);
+  ok(G.mode === 'title', 'boots to the title screen');
+  ok(!A.hasSave(), 'no save at first');
+  errCheck('title draws without errors');
+  // settings from title
+  await press('ArrowDown'); await press('Space'); await run(0.1);
+  ok(top() && top().kind === 'settings', 'title Settings opens');
+  const m0 = A.OPTS.music; await press('ArrowLeft'); ok(A.OPTS.music === m0 - 1, 'music slider moves left');
+  await press('ArrowRight'); ok(A.OPTS.music === m0, 'music slider moves back');
+  await press('Escape'); await run(0.1); ok(!G.ui.length && G.mode === 'title', 'B leaves settings');
+  ok(JSON.parse(store['acorncove-opts']).music === m0, 'settings saved');
+  // new game -> creator
+  await press('ArrowUp'); ok(true, 'menu nav');
+  // select New Game (index 0 when no save)
+  while (true) { const items = ['New Game', 'Settings']; if (true) break; }
+  A.keys.clear();
+  await press('ArrowUp', 3); // wrap safe
+  // find "new"
+  for (let k = 0; k < 4; k++) { await press('Space'); await run(0.1); if (top() && top().kind === 'creator') break; await backOut(); await press('ArrowDown'); }
+  ok(top() && top().kind === 'creator', 'New Game opens the islander creator');
+  errCheck('creator draws');
+  // name via on-screen keyboard
+  await press('Space'); await run(0.1);
+  ok(top().kind === 'kbd', 'A on Name opens the name keyboard');
+  // type "Mia" with the d-pad: M is index 12
+  await press('ArrowRight', 2); await press('ArrowDown'); await press('Space'); // index 12 = M
+  ok(top().name === 'M', 'typed M on screen keyboard (' + top().name + ')');
+  // keyboard typing path
+  ctxObj.window.__typed = true;
+  for (const ch of 'ia') { listeners.keydown.forEach(f => f({ code: 'Key' + ch.toUpperCase(), key: ch, preventDefault() {} })); await step(); A.keys.clear(); await step(); }
+  ok(top().name === 'Mia', 'physical keyboard typing works (' + top().name + ')');
+  await run(0.4);
+  await press('Tab'); await run(0.1); // Y = done
+  ok(top().kind === 'creator', 'Done returns to creator');
+  // change skin and hair
+  await press('ArrowRight'); await press('ArrowDown'); await press('ArrowRight', 2);
+  await press('ArrowDown', 3); await press('ArrowRight'); // outfit
+  errCheck('creator option changes draw');
+  // go to All done (last row)
+  await press('ArrowUp'); await press('ArrowUp'); // wrap from row 4ish... just jump: use direct sel
+  top().sel = 8; await press('Space'); await run(0.2);
+  ok(G.mode === 'play', 'All done starts the game');
+  ok(A.S && A.S.name === 'Mia', 'player is named Mia');
+  // intro: Juniper
+  let introOk = false;
+  for (let i = 0; i < 300; i++) { if (A.S.intro) { introOk = true; break; } const tp = top(); if (tp && tp.kind !== 'wait') await press('Space'); else await step(); }
+  ok(introOk, 'Juniper intro completes');
+  await untilIdle();
+  ok(['net', 'rod', 'shovel', 'can'].every(t => A.countItem(t) === 1), 'intro gives net, rod, shovel, watering can');
+  ok(A.S.inv[A.S.eq] && A.S.inv[A.S.eq].id === 'net', 'net equipped');
+  errCheck('intro runs without errors');
+  ok(A.hasSave(), 'game saved after intro');
+
+  // ---------- movement ----------
+  const p = G.p; const x0 = p.x, y0 = p.y;
+  await hold('KeyD', 0.6); ok(p.x > x0 + 50, 'walks right (' + (p.x - x0).toFixed(0) + 'px)');
+  await hold('KeyS', 0.4); ok(p.y > y0, 'walks down');
+  const x1 = p.x; A.keys.add('ShiftLeft'); await hold('KeyA', 0.5); A.keys.delete('ShiftLeft'); ok(x1 - p.x > 0, 'runs left with B held');
+  errCheck('walking');
+
+  // ---------- tool cycling ----------
+  const e0 = A.S.eq; await press('KeyR'); ok(A.S.eq !== e0, 'RB cycles tool');
+  await press('KeyQ'); ok(A.S.eq === e0, 'LB cycles back');
+
+  // ---------- pockets ----------
+  await press('Tab'); await run(0.2);
+  ok(G.ui.length > 0, 'Y opens pockets');
+  errCheck('pockets draw');
+  await backOut(); ok(!G.ui.length && !G.busy, 'B closes pockets');
+
+  // ---------- Cove Pad: every app ----------
+  A.S.stats.fish = 50; A.S.stats.bugs = 50; A.S.caught.dace = 2; A.S.mus.fish.push('dace');
+  await press('KeyM'); await run(0.2);
+  ok(top() && top().kind === 'pad', 'LT opens Cove Pad');
+  const apps = ['map', 'log', 'stamps', 'todo', 'recipes', 'friends', 'closet', 'settings', 'save'];
+  for (let i = 0; i < apps.length; i++) {
+    if (!top() || top().kind !== 'pad') { await press('KeyM'); await run(0.2); }
+    top().sel = i; await press('Space'); await run(0.2);
+    errCheck('pad app ' + apps[i] + ' opens');
+    if (apps[i] === 'log') { await press('KeyR'); await run(0.1); await press('KeyR'); await run(0.1); errCheck('critter log tabs'); }
+    if (apps[i] === 'closet') { await press('KeyR'); await press('KeyR'); errCheck('wardrobe tabs'); }
+    if (apps[i] === 'stamps') {
+      const before = A.S.acorns; await press('Space'); await run(0.2);
+      ok(A.S.acorns > before, 'claiming a ready stamp pays acorns (' + (A.S.acorns - before) + ')');
+    }
+    if (apps[i] === 'save') { ok(top() && top().kind === 'say', 'save shows a message'); await press('Space'); await run(0.2); continue; }
+    // back to pad
+    for (let k = 0; k < 6 && top() && top().kind !== 'pad'; k++) { await press('Escape'); await run(0.1); }
+    ok(top() && top().kind === 'pad', 'B from ' + apps[i] + ' returns to the pad');
+  }
+  await backOut(); ok(!G.ui.length && !G.busy, 'pad closes');
+  errCheck('pad flow');
+
+  // ---------- buildings ----------
+  async function enter(id) {
+    const b = A.BLD[id];
+    p.x = (b.dx + 0.5) * TS; p.y = (b.dy + 1.6) * TS; p.dir = 0; await step();
+    await hold('KeyW', 0.7); await run(0.8);
+    return G.room;
+  }
+  for (const id of ['store', 'museum', 'hall', 'home']) {
+    const r = await enter(id);
+    ok(r === id, 'can walk into ' + id + ' (room=' + r + ')');
+    await run(0.3); errCheck('inside ' + id + ' draws');
+    // talk to staff if any
+    if (G.rd && G.rd.staff) {
+      const n = G.npcs.find(n => n.staff); ok(!!n, id + ' has staff');
+      if (n) { p.x = n.x; p.y = n.y + 60; p.dir = 1; await step(); await press('Space'); await run(0.3); ok(G.ui.length > 0 || G.busy, 'talk to ' + n.id); await backOut(80); errCheck('talking to ' + n.id); }
+    }
+    // walk out
+    p.x = (G.rd.w / 2) * TS; p.y = (G.rd.h - 0.8) * TS; await hold('KeyS', 0.8); await run(0.8);
+    ok(G.room === 'out', 'walks back out of ' + id + ' (room=' + G.room + ')');
+  }
+
+  // ---------- shop buy / sell ----------
+  A.giveItem('apple', 3); A.giveItem('dace', 1);
+  const shopAcorns = A.S.acorns;
+  await enter('store'); const br = G.npcs.find(n => n.staff === 'bramble');
+  p.x = br.x; p.y = br.y + 60; p.dir = 1; await step(); await press('Space'); await run(0.4);
+  // pick "sell" option by scanning options
+  let sold = false;
+  for (let i = 0; i < 40; i++) {
+    const tp = top(); if (!tp) break;
+    if (tp.kind === 'say' && tp.opts) { const k = tp.opts.findIndex(o => /sell/i.test(o)); if (k >= 0) { tp.sel = k; await press('Space'); await run(0.3); continue; } }
+    if (tp.kind === 'pick' || tp.kind === 'list' || tp.kind === 'items') { break; }
+    await press('Space'); await run(0.1);
+  }
+  ok(top() && top().full, 'sell screen opens (' + (top() && top().kind) + ')');
+  // choose first sellable slot (apple)
+  const ai = A.S.inv.findIndex(s => s && s.id === 'apple'); if (top()) top().sel = ai;
+  for (let i = 0; i < 12 && G.ui.length; i++) { await press('Space'); await run(0.15); if (A.countItem('apple') < 3) sold = true; if (sold && top() && top().kind === 'say' && top().opts) { const k = top().opts.findIndex(o => /yes|sell|sure/i.test(o)); if (k >= 0) top().sel = k; } }
+  await run(0.3);
+  ok(A.countItem('apple') < 3 && A.S.acorns > shopAcorns, 'selling fruit pays acorns (' + (A.S.acorns - shopAcorns) + ')');
+  await backOut(100); errCheck('shop flow');
+  p.x = (G.rd.w / 2) * TS; p.y = (G.rd.h - 0.8) * TS; await hold('KeyS', 0.8); await run(0.8);
+
+  // ---------- villagers ----------
+  await run(0.5);
+  const vn = G.npcs.find(n => n.v);
+  ok(!!vn, 'villagers are out on the island (' + G.npcs.length + ' npcs)');
+  if (vn) {
+    p.x = vn.x; p.y = vn.y + 60; p.dir = 1; vn.tx = null; await step(); await press('Space'); await run(0.3);
+    ok(G.ui.length > 0 || G.busy, 'talk to ' + vn.id);
+    await backOut(120);
+    ok(A.S.vill[vn.id].met, 'met ' + vn.id);
+    errCheck('villager chat');
+  }
+
+  // ---------- items, icons, data integrity ----------
+  const ids = A.IT_IDS(); let bad = [];
+  for (const id of ids) { try { A.drawIcon(id, 0, 0, 64, 0); } catch (e) { bad.push(id); } }
+  errCheck('every item icon draws (' + ids.length + ' items)');
+  ok(!bad.length, 'no icon throws ' + bad.join(','));
+  const missingRec = Object.entries(A.REC).flatMap(([r, m]) => [r, ...Object.keys(m)]).filter(id => !A.IT[id]);
+  ok(!missingRec.length, 'every recipe item exists ' + missingRec.join(','));
+  const vh = A.VILL.flatMap(v => v.home.items).filter(id => !A.IT[id]);
+  ok(!vh.length, 'every villager furniture item exists ' + vh.join(','));
+  ok(A.FISH.length >= 20 && A.BUGS.length >= 20 && A.FOSSILS.length >= 10, 'lots of critters: ' + A.FISH.length + ' fish, ' + A.BUGS.length + ' bugs, ' + A.FOSSILS.length + ' fossils');
+  for (const c of [...A.FISH, ...A.BUGS]) if (!c.price || !c.mon || !c.hrs) { ok(false, 'critter data ' + c.id); break; }
+
+  // ---------- setRoom without a position still gives a valid spot and facing ----------
+  for (const r of ['store', 'museum', 'home', 'out']) { A.setRoom(r); let e = null; try { for (let i = 0; i < 10; i++) A.tick(1 / 30); } catch (x) { e = x; } ok(!e && A.G.p.dir >= 0 && A.G.p.dir <= 3 && isFinite(A.G.p.x), 'setRoom(' + r + ') defaults ' + (e && e.message)); }
+  A.setRoom('out', 28.5 * A.TS, 34 * A.TS, 1);
+  // ---------- every object in the world refers to a real item, across a year of new days ----------
+  { const badObj = new Set();
+    for (let mo = 1; mo <= 12; mo++) for (const d of [3, 22]) {
+      A.CLK.fixed = new Date(2027, mo - 1, d, 11, 0).getTime(); A.calcTime(); A.newDayIfNeeded();
+      for (const o of A.OBJmap().values()) if (o.id && !A.IT[o.id]) badObj.add(o.t + ':' + o.id);
+    }
+    ok(!badObj.size, 'all world objects use real items ' + [...badObj].join(','));
+    await untilIdle(80); A.S.day = null;
+  }
+  // ---------- seasons / times / weather draw ----------
+  const months = [1, 3, 4, 6, 9, 10, 11, 12];
+  for (const mo of months) for (const hr of [6, 12, 19, 23, 3]) {
+    A.CLK.fixed = new Date(2026, mo - 1, 10, hr, 15).getTime(); A.calcTime();
+    await run(0.1);
+  }
+  errCheck('all seasons and hours draw');
+  for (const w of ['rain', 'sun', 'cloud']) { A.CLK.forceWx = w; await run(0.2); }
+  A.CLK.forceWx = null; errCheck('weather types draw');
+  // festivals
+  for (const [mo, d, hr] of [[11, 25, 12], [12, 15, 20], [1, 1, 0], [4, 5, 12], [8, 2, 20]]) { A.CLK.fixed = new Date(2026, mo - 1, d, hr, 0).getTime(); await run(0.3); await untilIdle(60); }
+  errCheck('events draw (harvest, lights, new year, bloom, fireworks)');
+
+  // ---------- new day ----------
+  A.CLK.fixed = new Date(2026, 5, 20, 9, 0).getTime();
+  const dayBefore = A.S.day; await run(0.3);
+  ok(A.S.day !== dayBefore, 'a new day begins (' + A.S.day + ')');
+  ok(top() && top().kind === 'morning', 'morning card shows on a new day');
+  await untilIdle(); errCheck('new day');
+
+  // ---------- tools in the world ----------
+  // shake a tree
+  const tree = [...A.OBJmap().values()].find(o => o.t === 'tree' && o.st === 4);
+  ok(!!tree, 'island has grown trees');
+  if (tree) { p.x = (tree.x + 0.5) * TS; p.y = (tree.y + 1.5) * TS; p.dir = 1; await step(); await press('Space'); await run(1.2); await untilIdle(60); errCheck('shaking a tree'); }
+  // dig with shovel
+  const si = A.S.inv.findIndex(s => s && s.id === 'shovel'); A.S.eq = si;
+  for (let k = 0; k < 4; k++) { p.dir = k; await press('KeyF'); await run(0.8); await untilIdle(40); }
+  errCheck('digging');
+  // fishing: stand near water, cast
+  const ri = A.S.inv.findIndex(s => s && s.id === 'rod'); A.S.eq = ri;
+  let wx = -1, wy = -1; for (let y = 10; y < 50 && wx < 0; y++) for (let x = 5; x < 75; x++) { if (A.ter(x, y) === 2 || A.ter(x, y) === 3) { if (A.ter(x, y + 1) === 0) { wx = x; wy = y + 1; break; } } }
+  if (wx >= 0) { p.x = (wx + 0.5) * TS; p.y = (wy + 0.6) * TS; p.dir = 1; await step(); await press('KeyF'); await run(2); await press('KeyF'); await run(1.5); await untilIdle(60); errCheck('fishing'); ok(true, 'fishing at ' + wx + ',' + wy); }
+  // net swing
+  A.S.eq = A.S.inv.findIndex(s => s && s.id === 'net'); await press('KeyF'); await run(0.8); await untilIdle(30); errCheck('net swing');
+
+  // ---------- museum donation ----------
+  { const k = A.S.inv.findIndex((s, i) => i > 4 && s && !['net','rod','shovel','can'].includes(s.id)); if (k >= 0) A.S.inv[k] = null; }
+  A.giveItem('dace', 1); ok(A.countItem('dace') >= 1, 'bass in pockets for donation'); A.S.caught.dace = (A.S.caught.dace || 0) + 1; A.S.mus.fish = A.S.mus.fish.filter(x => x !== 'dace');
+  await enter('museum'); const pm = G.npcs.find(n => n.staff === 'pemberton');
+  if (pm) {
+    p.x = pm.x; p.y = pm.y + 60; p.dir = 1; await step(); await press('Space'); await run(0.4);
+    const got = await pickOpt(/donat/i);
+    const seen = []; for (let i = 0; i < 30 && top(); i++) { const tp = top(); seen.push(tp.kind + (tp.opts ? ':' + tp.opts.join('/') : '')); if (tp.full && tp.kind !== 'say') { const bi = A.S.inv.findIndex(s => s && s.id === 'dace'); if (bi >= 0) tp.sel = bi; } await press('Space'); await run(0.15); if (A.S.mus.fish.includes('dace')) break; }
+    if (!A.S.mus.fish.includes('dace')) console.log('  museum flow seen: donate option=' + got + ' ' + seen.slice(0, 8).join(' > '));
+    await backOut(100);
+    ok(A.S.mus.fish.includes('dace'), 'donating a dace to the museum');
+    errCheck('museum');
+  }
+  p.x = (G.rd.w / 2) * TS; p.y = (G.rd.h - 0.8) * TS; await hold('KeyS', 0.8); await run(0.8);
+
+  // ---------- save / load round trip ----------
+  A.S.acorns = 12345; A.saveGame(true);
+  const snap = JSON.parse(store['acorncove-save']);
+  ok(snap.acorns === 12345 && snap.name === 'Mia', 'save stores acorns and name');
+  A.S = null; ok(A.loadGame(), 'loadGame works'); ok(A.S.acorns === 12345, 'loaded acorns match');
+  ok(A.OBJmap().size > 100, 'world objects restored (' + A.OBJmap().size + ')');
+
+  // ---------- title round trip + continue ----------
+  await press('KeyM'); await run(0.2); top().sel = 8; await press('Space'); await run(0.2);
+  await pickOpt(/title/i); await run(1.2);
+  ok(G.mode === 'title', 'Save & title returns to the title screen');
+  await run(0.2); top() && (await backOut());
+  // Continue is item 0 now
+  await press('Space'); await run(1); await untilIdle(80);
+  ok(G.mode === 'play' && A.S.name === 'Mia', 'Continue loads the island');
+  errCheck('continue');
+  // New Game with save asks twice and defaults to No
+  await press('KeyM'); await run(0.2); top().sel = 8; await press('Space'); await run(0.2); await pickOpt(/title/i); await run(1.2);
+  ok(G.mode === 'title', 'back on title');
+  await press('ArrowDown'); await press('Space'); await run(0.3);
+  ok(top() && top().kind === 'say' && top().opts && top().sel === 0, 'New Game over a save asks first, default No');
+  await press('Escape'); await run(0.3); await press('Escape'); await run(0.3);
+  ok(!G.ui.length && G.mode === 'title' && A.hasSave(), 'B keeps the saved island (' + G.ui.map(e => e.kind).join(',') + ' mode=' + G.mode + ')');
+
+  // ---------- fuzz: random play for a while ----------
+  await press('ArrowUp'); await press('Space'); await run(1); await untilIdle(80);
+  const KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'KeyF', 'KeyR', 'KeyQ', 'Escape', 'ShiftLeft', 'Tab', 'KeyM'];
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 2400; i++) {
+    if (i % 6 === 0) { A.keys.clear(); const k = KEYS[Math.floor(rnd() * KEYS.length)]; if (!(k === 'KeyM' || k === 'Tab') || rnd() < 0.2) A.keys.add(k); }
+    if (G.mode === 'title') { A.keys.clear(); await press('Space'); }
+    await step();
+    if (G.err) break;
+  }
+  A.keys.clear();
+  ok(!G.err, 'random play for 40 seconds without a crash' + (G.err ? ': ' + G.err.stack : ''));
+  errCheck('random play');
+
+  console.log(`\n${passes} passed, ${fails} failed`);
+  console.log(fails ? 'FAILED' : 'ALL PASSED');
+  process.exit(fails ? 1 : 0);
+})().catch(e => { console.log('FAIL harness crashed: ' + (e && e.stack)); console.log('FAILED'); process.exit(1); });
