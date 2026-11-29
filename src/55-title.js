@@ -1,6 +1,6 @@
 // ===== Title screen, character creator, new game, continue, morning card =====
 const TITLE = { sel: 0, t: 0, clouds: null, confirm: false };
-function titleItems() { const a = []; if (hasSave()) a.push(['Continue', 'cont']); a.push(['New Game', 'new'], ['Settings', 'set']); return a; }
+function titleItems() { const a = []; if (hasSave()) a.push(['Continue', 'cont']); a.push(['New Game', 'new'], ['Settings', 'set'], ['Move island', 'move']); return a; }
 
 function enterTitle() {
   G.mode = 'title'; G.ui = []; G.npcs = []; G.parts = []; G.toasts = []; TITLE.sel = 0; TITLE.t = 0;
@@ -19,6 +19,7 @@ function updateTitle(dt) {
     if (k === 'cont') run(continueGame);
     else if (k === 'new') run(newGameFlow);
     else if (k === 'set') run(titleSettings);
+    else if (k === 'move') run(moveIsland);
   }
 }
 async function titleSettings() { await padSettings(true); }
@@ -147,13 +148,14 @@ async function newGameFlow() {
 }
 
 const NAME_KEYS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
-function nameKeyboard(start) {
+function nameKeyboard(start, o) {
+  o = o || {};
   return modal({
-    kind: 'kbd', full: true, name: start || '', sel: 0, caps: true,
+    kind: 'kbd', full: true, name: start || '', sel: 0, caps: true, max: o.max || 10, upper: !!o.upper, title: o.title || 'What\'s your name?',
     update(dt) {
       // physical keyboard typing
       if (typed.length) {
-        for (const ch of typed.splice(0)) { if (ch === '\b') this.name = this.name.slice(0, -1); else if (/^[A-Za-z0-9 '\-]$/.test(ch) && this.name.length < 10) this.name += ch; }
+        for (const ch of typed.splice(0)) { if (ch === '\b') this.name = this.name.slice(0, -1); else if (/^[A-Za-z0-9 '\-]$/.test(ch) && this.name.length < this.max && !(this.upper && !/[A-Za-z]/.test(ch))) this.name += this.upper ? ch.toUpperCase() : ch; }
         sfx('blip'); clearTaps(); this.kb = 0.3; return;
       }
       if (this.kb > 0) { this.kb -= dt; if (keys.has('Enter') && this.name.trim()) { sfx('select'); this.done(this.name.trim()); } clearTaps(); return; }
@@ -161,11 +163,11 @@ function nameKeyboard(start) {
       const [nx, ny] = nav();
       if (nx || ny) { let s = this.sel + nx + ny * cols; if (s < 0) s += n + (cols - n % cols); s = ((s % n) + n) % n; this.sel = s; sfx('move'); }
       if (tap('B') && !keys.has('ShiftLeft') && !keys.has('ShiftRight')) { if (this.name.length) { this.name = this.name.slice(0, -1); sfx('back'); } else { sfx('close'); this.done(null); } return; }
-      if (tap('X')) { this.caps = !this.caps; sfx('blip'); }
+      if (tap('X') && !this.upper) { this.caps = !this.caps; sfx('blip'); }
       if (tap('Y')) { if (this.name.trim()) { sfx('select'); this.done(this.name.trim()); } else sfx('error'); }
       if (tap('A')) {
-        if (this.sel < NAME_KEYS.length) { if (this.name.length < 10) { const ch = NAME_KEYS[this.sel]; this.name += this.caps ? ch : ch.toLowerCase(); if (this.caps && this.name.length === 1) this.caps = false; sfx('blip'); } else sfx('error'); }
-        else if (this.sel === NAME_KEYS.length) { if (this.name.length < 10 && this.name.length) { this.name += ' '; sfx('blip'); } }
+        if (this.sel < NAME_KEYS.length) { if (this.name.length < this.max) { const ch = NAME_KEYS[this.sel]; this.name += this.caps || this.upper ? ch : ch.toLowerCase(); if (this.caps && this.name.length === 1) this.caps = false; sfx('blip'); } else sfx('error'); }
+        else if (this.sel === NAME_KEYS.length) { if (this.name.length < this.max && this.name.length && !this.upper) { this.name += ' '; sfx('blip'); } }
         else if (this.sel === NAME_KEYS.length + 1) { this.name = this.name.slice(0, -1); sfx('back'); }
         else { if (this.name.trim()) { sfx('select'); this.done(this.name.trim()); } else sfx('error'); }
       }
@@ -174,11 +176,11 @@ function nameKeyboard(start) {
       dim(0.6);
       const pw = 1300, ph = 720, px = (W - pw) / 2, py = (H - ph) / 2;
       panel(px, py, pw, ph, { r: 50 });
-      text('What\'s your name?', W / 2, py + 70, 50, INK, 'center', 900);
+      text(this.title, W / 2, py + 70, 50, INK, 'center', 900);
       ctx.fillStyle = '#fffaf0'; rr(px + 300, py + 120, pw - 600, 100, 30); ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = ACC; ctx.stroke();
       text(this.name + (Math.floor(t * 2) % 2 ? '|' : ' '), W / 2, py + 172, 60, INK, 'center', 900);
       const cols = 10, kw = 104, kh = 88, kx = px + (pw - cols * kw) / 2, ky = py + 260;
-      const keysL = NAME_KEYS.map(k => this.caps ? k : k.toLowerCase()).concat(['Space', 'Delete', 'Done!']);
+      const keysL = NAME_KEYS.map(k => this.caps || this.upper ? k : k.toLowerCase()).concat(['Space', 'Delete', 'Done!']);
       for (let i = 0; i < keysL.length; i++) {
         const c = i % cols, r = Math.floor(i / cols); let x = kx + c * kw, y = ky + r * kh, w = kw - 12;
         if (i >= NAME_KEYS.length) { const j = i - NAME_KEYS.length; x = kx + (6 + j * 1) * kw - (j ? 0 : 0); w = kw - 12; }
@@ -187,7 +189,7 @@ function nameKeyboard(start) {
         text(keysL[i], x + w / 2, y + (kh - 12) / 2 + 2, special ? 22 : 40, on ? '#fff' : INK, 'center', 900);
       }
       text('You can also type on a keyboard.', W / 2, py + ph - 110, 28, INK2, 'center', 700);
-      hints([['A', 'Type'], ['B', 'Delete'], ['X', this.caps ? 'lowercase' : 'UPPERCASE'], ['Y', 'Done']], W / 2, py + ph - 50, 'center');
+      hints(this.upper ? [['A', 'Type'], ['B', 'Delete'], ['Y', 'Done']] : [['A', 'Type'], ['B', 'Delete'], ['X', this.caps ? 'lowercase' : 'UPPERCASE'], ['Y', 'Done']], W / 2, py + ph - 50, 'center');
     },
   });
 }

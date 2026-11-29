@@ -12,6 +12,15 @@ const stub = () => new Proxy(function () {}, {
 const canvas = () => ({ width: 0, height: 0, style: {}, getContext: () => stub() });
 const listeners = {};
 let errors = [];
+const relay = { topics: {}, clock: 1795975000, offline: false, posts: 0 };
+async function fakeFetch(url, opt) {
+  if (relay.offline) throw new TypeError('Failed to fetch');
+  const m = /^https:\/\/ntfy\.sh\/([A-Za-z0-9_-]+)(\/json\?poll=1&since=all)?$/.exec(url);
+  if (!m) return { ok: false, status: 404, text: async () => '' };
+  const list = relay.topics[m[1]] = relay.topics[m[1]] || [];
+  if (opt && opt.method === 'POST') { if (String(opt.body).length > 4096) return { ok: false, status: 413, text: async () => '' }; relay.posts++; list.push({ id: 'm' + relay.posts, time: ++relay.clock, event: 'message', topic: m[1], message: String(opt.body) }); return { ok: true, status: 200, text: async () => '{}' }; }
+  return { ok: true, status: 200, text: async () => list.map(x => JSON.stringify(x)).join('\n') + (list.length ? '\n' : '') };
+}
 const con = Object.assign({}, console, { error: (...a) => { errors.push(a.map(x => (x && x.stack) || String(x)).join(' ')); }, warn: () => {} });
 const store = {};
 const ctxObj = {
@@ -22,6 +31,8 @@ const ctxObj = {
   location: { reload() {} },
   localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } },
   __dev: true,
+  crypto: globalThis.crypto, CompressionStream, DecompressionStream, TextEncoder, TextDecoder, Response, Blob, btoa, atob, AbortController,
+  fetch: (url, opt) => fakeFetch(url, opt),
 };
 ctxObj.window = ctxObj;
 vm.createContext(ctxObj);
@@ -410,6 +421,59 @@ const tileC = (x, y) => [(x + 0.5) * A.TS || (x + 0.5) * 72, (y + 0.5) * 72];
   ok(top() && top().kind === 'say' && top().opts && top().sel === 0, 'New Game over a save asks first, default No');
   await press('Escape'); await run(0.3); await press('Escape'); await run(0.3);
   ok(!G.ui.length && G.mode === 'title' && A.hasSave(), 'B keeps the saved island (' + G.ui.map(e => e.kind).join(',') + ' mode=' + G.mode + ')');
+
+  // ---------- move island: send from one Xbox profile, bring into another with a code ----------
+  {
+    const raw0 = store['acorncove-save'], name0 = JSON.parse(raw0).name;
+    const moveItem = () => A.titleItems().findIndex(x => x[1] === 'move');
+    ok(moveItem() >= 0, 'the title screen has Move island');
+    A.TITLE.sel = moveItem(); await press('Space'); await run(0.3);
+    const sent = await pickOpt(/send this island/i);
+    let codeEl = null; for (let i = 0; i < 80 && !codeEl; i++) { await run(0.05); const tp = top(); if (tp && tp.kind === 'movecode') codeEl = tp; }
+    const code = codeEl && codeEl.code;
+    ok(sent && /^[A-Z]{8}$/.test(code || ''), 'sending shows an 8-letter island code (' + code + ')');
+    ok(relay.posts >= 2 && Object.values(relay.topics).flat().every(x => !x.message.includes(name0) && x.message.length <= 4096), 'the island goes out in locked pieces (' + relay.posts + ' pieces, name not readable)');
+    await run(0.6); await press('Space'); await run(0.3);
+    ok(!G.ui.length && G.mode === 'title' && store['acorncove-save'] === raw0, 'after sending, this profile still has its island');
+    ok(await A.moveGet('ABCDEFGH') === null, 'a made-up code finds nothing');
+    { const got = await A.moveGet(code); ok(got === raw0, 'the code brings back the exact same island'); }
+    ok(A.moveCodeClean(' ktpr wxyz ') === 'KTPRWXYZ', 'codes ignore spaces and lowercase');
+
+    const typeCode = async (c) => { for (const ch of c) { listeners.keydown.forEach(f => f({ code: 'Key' + ch.toUpperCase(), key: ch, preventDefault() {} })); await step(); A.keys.clear(); await step(); } A.keys.add('Enter'); await step(); A.keys.delete('Enter'); await step(); };
+    const bring = async (c, replace) => {
+      A.TITLE.sel = moveItem(); await press('Space'); await run(0.3);
+      await pickOpt(/bring an island/i);
+      if (replace) await pickOpt(/replace it/i);
+      let kb = null; for (let i = 0; i < 40 && !kb; i++) { await run(0.05); if (top() && top().kind === 'kbd') kb = top(); }
+      if (!kb) return 'no keyboard: ' + (top() && top().kind);
+      const title = kb.title; await typeCode(c);
+      let said = ''; for (let i = 0; i < 100; i++) { await run(0.05); const tp = top(); if (tp && tp.kind === 'say') { await run(0.4); said = (tp.pages || []).map(pg => pg.join(' ')).join(' '); break; } }
+      await untilIdle(60);
+      return title + ' => ' + said;
+    };
+    // a different profile: no save at all
+    delete store['acorncove-save']; A.TITLE.sel = 0; await run(0.2);
+    ok(!A.hasSave() && moveItem() >= 0, 'a fresh profile still shows Move island');
+    const r1 = await bring(code.toLowerCase().slice(0, 4) + ' ' + code.toLowerCase().slice(4), false);
+    ok(store['acorncove-save'] === raw0, 'typing the code on a fresh profile brings the island over (' + r1 + ')');
+    ok(/code/i.test(r1) && /arrived/i.test(r1), 'the keyboard asks for the code, and the island says it has arrived');
+    ok(A.TITLE.sel === 0 && A.titleItems()[0][1] === 'cont', 'Continue is ready on the title screen');
+    // wrong code over an existing island: asks first, finds nothing, keeps the island
+    const r2 = await bring('ZZZZZZZZ', true);
+    ok(/no island was found/i.test(r2) && store['acorncove-save'] === raw0, 'a wrong code says nothing was found and keeps the island (' + r2 + ')');
+    // no internet
+    relay.offline = true; const r3 = await bring(code, true); relay.offline = false;
+    ok(/internet/i.test(r3) && store['acorncove-save'] === raw0, 'no internet gives a friendly message (' + r3 + ')');
+    // bringing over an island keeps a backup of the one it replaces
+    { const other = JSON.parse(raw0); other.bells = 12345; store['acorncove-save'] = JSON.stringify(other);
+      const r4 = await bring(code, true);
+      ok(store['acorncove-save'] === raw0 && JSON.parse(store['acorncove-save-backup'] || '{}').bells === 12345, 'the replaced island is kept as a backup (' + r4 + ')'); }
+    await press('Space'); await run(1); await untilIdle(80);
+    ok(G.mode === 'play' && A.S.name === name0, 'Continue plays the moved island');
+    errCheck('move island');
+    await press('KeyM'); await run(0.2); top().sel = 8; await press('Space'); await run(0.2); await pickOpt(/title/i); await run(1.2);
+    A.TITLE.sel = 1;
+  }
 
   // ---------- fuzz: random play for a while ----------
   await press('ArrowUp'); await press('Space'); await run(1); await untilIdle(80);
