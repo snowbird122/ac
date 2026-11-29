@@ -1118,6 +1118,7 @@ function weatherNow() {
   let cur = w.type === 'cloud' ? 'cloud' : 'sun';
   if (w.type === 'rain') cur = 'rain';
   if (w.type === 'showers') cur = hourOk(w.from + '-' + w.to, TM.hour) ? 'rain' : 'cloud';
+  if (cur === 'rain' && (eventNow() === 'fireworks' || eventNow() === 'newyear') && TM.hour >= 17) cur = 'cloud'; // festival nights stay dry
   if (CLK.forceWx) cur = CLK.forceWx;
   WX.cur = cur; WX.snow = (TM.snowGround || TM.dmonth === 12 || TM.dmonth === 1 || TM.dmonth === 2);
   WX.stars = w.stars && cur !== 'rain' && TM.night;
@@ -3639,7 +3640,7 @@ function updateFloats(dt) { if (!G.floats) return; for (const f of G.floats) f.t
 // ---- fireworks (August Sunday nights) ----
 function updateFireworks(dt) {
   G.fw = G.fw || [];
-  for (const f of G.fw) { f.t += dt; for (const s of f.s) { s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 60 * dt; s.vx *= 0.985; s.vy *= 0.985; } }
+  for (const f of G.fw) { f.t += dt; if (f.t < 0) continue; if (!f.boom) { f.boom = true; sfx('firework'); } for (const s of f.s) { s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 60 * dt; s.vx *= 0.985; s.vy *= 0.985; } }
   G.fw = G.fw.filter(f => f.t < 2.2);
   if (G.room !== 'out' || eventNow() !== 'fireworks' || TM.hour < 19 || isRaining()) return;
   G.fwT = (G.fwT || 0) - dt;
@@ -3648,13 +3649,28 @@ function updateFireworks(dt) {
     const x = 200 + Math.random() * (W - 400), y = 120 + Math.random() * 300, col = pick(['#ff5a6a', '#ffd040', '#5ab0ff', '#a070ff', '#5ae08a', '#ffffff', '#ff9a40']);
     const s = [], n = 46, heart = Math.random() < 0.15;
     for (let i = 0; i < n; i++) { const a = i / n * 6.283; let r = 220 + Math.random() * 30; let vx = Math.cos(a) * r, vy = Math.sin(a) * r; if (heart) { const tt = a; vx = 16 * Math.pow(Math.sin(tt), 3) * 14; vy = -(13 * Math.cos(tt) - 5 * Math.cos(2 * tt) - 2 * Math.cos(3 * tt) - Math.cos(4 * tt)) * 14; } s.push({ x, y, vx, vy }); }
-    G.fw.push({ t: 0, s, col }); sfx('firework');
+    G.fw.push({ t: -0.55, s, col, x, y });
   }
 }
 function drawFireworks(t) {
   if (!G.fw || !G.fw.length) return;
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  for (const f of G.fw) { const a = clamp(1 - f.t / 2.2, 0, 1); ctx.fillStyle = rgba(f.col, a); for (const s of f.s) { circ(s.x, s.y, 4 * a + 1); ctx.fill(); } }
+  ctx.lineCap = 'round';
+  for (const f of G.fw) {
+    if (f.t < 0) { // rocket rising with a sparkly tail
+      const ry = f.y + (-f.t) * 620;
+      ctx.strokeStyle = rgba('#fff2c0', 0.55); ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(f.x, ry + 70); ctx.lineTo(f.x, ry); ctx.stroke();
+      ctx.fillStyle = '#fff8e0'; circ(f.x, ry, 6); ctx.fill();
+      continue;
+    }
+    const a = clamp(1 - f.t / 2.2, 0, 1);
+    if (f.t < 0.18) { const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, 160); g.addColorStop(0, rgba('#ffffff', 0.7 * (1 - f.t / 0.18))); g.addColorStop(1, rgba(f.col, 0)); ctx.fillStyle = g; circ(f.x, f.y, 160); ctx.fill(); }
+    ctx.strokeStyle = rgba(f.col, a * 0.55); ctx.lineWidth = 3 + 5 * a;
+    for (const s of f.s) { ctx.beginPath(); ctx.moveTo(s.x - s.vx * 0.09, s.y - s.vy * 0.09); ctx.lineTo(s.x, s.y); ctx.stroke(); }
+    ctx.fillStyle = rgba(f.col, a * 0.25); for (const s of f.s) { circ(s.x, s.y, 14 * a + 3); ctx.fill(); }
+    ctx.fillStyle = rgba('#ffffff', a); for (const s of f.s) { circ(s.x, s.y, 3.5 * a + 1.5); ctx.fill(); }
+    if (f.t > 1 && Math.random() < 0.5) { const s = pick(f.s); ctx.fillStyle = rgba('#fff6c0', a); circ(s.x + (Math.random() - 0.5) * 20, s.y + 10 + Math.random() * 20, 2.5); ctx.fill(); }
+  }
   ctx.restore();
 }
 
@@ -3748,7 +3764,7 @@ function drawRoomFix(f, t) {
       ctx.fillStyle = OUT; rr(px - 22, py + 10, 44, 18, 4); ctx.fill(); ctx.fillStyle = '#a89a80'; rr(px - 19, py + 13, 38, 12, 3); ctx.fill();
       ctx.save(); ctx.translate(px, py - 6); try { fossilPath(it.shape, it.c1 || '#e8dcc0', 0.42); } catch (e) { } ctx.restore();
     }
-    text('Fossils ' + list.length + '/' + FOSSILS.length, x + w / 2, y + h + 4, 26, '#fff8e8', 'center', 800, OUT, 6);
+    text('Fossils ' + list.length + '/' + FOSSILS.length, x + w / 2, y + 22, 26, '#fff8e8', 'center', 800, OUT, 6);
     return;
   }
 }
@@ -3784,10 +3800,18 @@ function drawRoomWall(rd, t) {
   ctx.fillStyle = OUT; ctx.fillRect(dX, rd.h * TS, TS, 24);
   ctx.fillStyle = '#c84a3a'; rr(dX + 6, rd.h * TS - 30, TS - 12, 34, 6); ctx.fill(); ctx.fillStyle = '#e8705a'; rr(dX + 12, rd.h * TS - 24, TS - 24, 22, 4); ctx.fill();
 }
+// small rooms are zoomed so they fill the TV; rooms bigger than the screen scroll at 1:1
+function roomZoom(rd) {
+  const rw = rd.w * TS, rh = rd.h * TS + WALLH;
+  if (rw > W - 80 || rh > H - 120) return 1;
+  return clamp(Math.min((W - 200) / rw, (H - 250) / rh), 1, 1.8);
+}
 function drawIndoor(t, dt) {
   const rd = G.rd, cx = Math.round(G.cam.x), cy = Math.round(G.cam.y);
   ctx.fillStyle = '#20180f'; ctx.fillRect(0, 0, W, H);
-  ctx.save(); ctx.translate(-cx, -cy);
+  ctx.save();
+  const Z = roomZoom(rd); if (Z > 1) { ctx.translate(W / 2, H / 2); ctx.scale(Z, Z); ctx.translate(-W / 2, -H / 2); }
+  ctx.translate(-cx, -cy);
   drawRoomWall(rd, t);
   for (const it of rd.items || []) { const f = IT[it.id]; if (f && f.floor) drawFurn(f, it.x * TS, it.y * TS, t); }
   const list = [];

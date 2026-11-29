@@ -140,6 +140,7 @@ function weatherNow() {
   let cur = w.type === 'cloud' ? 'cloud' : 'sun';
   if (w.type === 'rain') cur = 'rain';
   if (w.type === 'showers') cur = hourOk(w.from + '-' + w.to, TM.hour) ? 'rain' : 'cloud';
+  if (cur === 'rain' && (eventNow() === 'fireworks' || eventNow() === 'newyear') && TM.hour >= 17) cur = 'cloud'; // festival nights stay dry
   if (CLK.forceWx) cur = CLK.forceWx;
   WX.cur = cur; WX.snow = (TM.snowGround || TM.dmonth === 12 || TM.dmonth === 1 || TM.dmonth === 2);
   WX.stars = w.stars && cur !== 'rain' && TM.night;
