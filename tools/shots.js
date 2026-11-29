@@ -15,7 +15,7 @@ const driver = `
   function at(y, m, d, h, mi) { A.CLK.fixed = new Date(y, m - 1, d, h, mi || 0).getTime(); }
   var SC = {
     title: [2026, 6, 15, 10], titlenight: [2026, 6, 15, 21, 30], creator: [2026, 6, 15, 10],
-    plaza: [2026, 6, 15, 10, 30], beach: [2026, 7, 8, 13], autumn: [2026, 10, 24, 17, 15], winter: [2026, 1, 15, 19, 30],
+    plaza: [2026, 6, 15, 10, 30], beach: [2026, 7, 8, 13], river: [2026, 7, 8, 13], autumn: [2026, 10, 24, 17, 15], winter: [2026, 1, 15, 19, 30],
     rain: [2026, 6, 16, 14], spring: [2026, 4, 5, 11], fireworks: [2026, 8, 2, 20, 40], lights: [2026, 12, 18, 18, 30],
     store: [2026, 6, 15, 10], museum: [2026, 6, 15, 10], home: [2026, 6, 15, 10], pad: [2026, 6, 15, 10],
     talk: [2026, 6, 15, 10, 30], visitor: [2026, 6, 15, 10, 30], visitorask: [2026, 6, 15, 10, 30], lot: [2026, 6, 15, 16, 30], newnbrs: [2026, 6, 15, 11], newtalk: [2026, 6, 15, 11], pockets: [2026, 6, 15, 10], log: [2026, 6, 15, 10], intro: [2026, 6, 15, 9]
@@ -39,6 +39,7 @@ const driver = `
     ['apple', 'dace', 'wood', 'shell', 'peach'].forEach(function (id, i) { try { A.giveItem(id, i + 1); } catch (e) {} });
     A.S.acorns = 4820;
     if (s === 'beach') place(40, 46, 0);
+    if (s === 'river') { place(44, 30, 3); A.CLK.forceWx = 'sun'; var fk = 0, fiv = setInterval(function () { G.fishT = 0; if (++fk > 12) clearInterval(fiv); }, 90); }
     else if (s === 'autumn' || s === 'spring') place(22, 26, 0);
     else place(28.5, 34, 1);
     if (s === 'store' || s === 'museum' || s === 'home') { A.setRoom(s); }

@@ -264,6 +264,30 @@ const tileC = (x, y) => [(x + 0.5) * A.TS || (x + 0.5) * 72, (y + 0.5) * 72];
   const ri = A.S.inv.findIndex(s => s && s.id === 'rod'); A.S.eq = ri;
   let wx = -1, wy = -1; for (let y = 10; y < 50 && wx < 0; y++) for (let x = 5; x < 75; x++) { if (A.ter(x, y) === 2 || A.ter(x, y) === 3) { if (A.ter(x, y + 1) === 0) { wx = x; wy = y + 1; break; } } }
   if (wx >= 0) { p.x = (wx + 0.5) * TS; p.y = (wy + 0.6) * TS; p.dir = 1; await step(); await press('KeyF'); await run(2); await press('KeyF'); await run(1.5); await untilIdle(60); errCheck('fishing'); ok(true, 'fishing at ' + wx + ',' + wy); }
+  // fish shadows really show up in the water, and a cast can land one
+  if (wx >= 0) {
+    const fishIds = new Set(A.FISH.map(f => f.id)), bugIds = new Set(A.BUGS.map(b => b.id));
+    G.fish.length = 0; G.bobber = null; await run(12);
+    ok(G.fish.length > 0, 'fish shadows swim in the water near you (' + G.fish.length + ')');
+    ok(G.fish.length && G.fish.every(f => fishIds.has(f.id) && isFinite(f.sz) && f.sz > 0), 'every fish shadow is a real fish with a size: ' + G.fish.map(f => f.id + '/' + f.sz).join(','));
+    ok(G.bugs.every(b => bugIds.has(b.id)), 'every bug is a real bug: ' + G.bugs.map(b => b.id).join(','));
+    for (let k = 0; k < A.S.inv.length; k++) if (A.S.inv[k] && !['net', 'rod', 'shovel', 'can', 'axe', 'slingshot'].includes(A.S.inv[k].id) && A.S.inv.filter(x => !x).length < 4) A.S.inv[k] = null;
+    if (A.countItem('rod') < 1) A.giveItem('rod', 1); A.S.eq = A.S.inv.findIndex(s => s && s.id === 'rod');
+    let landed = null, why = [];
+    for (let tries = 0; tries < 8 && !landed; tries++) {
+      G.ui.length = 0; G.busy = 0; G.bobber = null; p.x = (wx + 0.5) * TS; p.y = (wy + 0.6) * TS; p.dir = 1; await step();
+      const before = JSON.stringify(A.S.caught);
+      await press('KeyF'); let bit = false;
+      for (let i = 0; i < 400 && G.bobber; i++) { await run(0.05); if (G.bobber && G.bobber.st === 'bite') { bit = true; await press('KeyF'); break; } }
+      why.push((bit ? 'bit' : 'nobite') + ':' + (G.bobber ? G.bobber.st : 'nobob'));
+      if (!bit) continue;
+      await run(1.2);
+      const now = A.S.caught; landed = Object.keys(now).find(k => (now[k] || 0) > (JSON.parse(before)[k] || 0)) || null;
+      await untilIdle(60);
+    }
+    ok(landed && fishIds.has(landed), 'casting and reeling in at the bite lands a real fish (' + landed + ') ' + why.join(' '));
+    errCheck('fish in the water');
+  }
   // net swing
   A.S.eq = A.S.inv.findIndex(s => s && s.id === 'net'); await press('KeyF'); await run(0.8); await untilIdle(30); errCheck('net swing');
 
@@ -316,14 +340,15 @@ const tileC = (x, y) => [(x + 0.5) * A.TS || (x + 0.5) * 72, (y + 0.5) * 72];
     if (vi && vn) {
       const r = vi.req, want = r.id || A.IT_IDS().find(id => A.IT[id].cat === r.cat);
       for (let k = 5; k < A.S.inv.length; k++) if (A.S.inv[k] && !['net', 'rod', 'shovel', 'can'].includes(A.S.inv[k].id)) { A.S.inv[k] = null; if (A.S.inv.filter(x => !x).length > 3) break; }
-      A.giveItem(want, r.n || 1); const had = A.countItem(want);
+      const fits = () => r.id ? A.countItem(r.id) : A.S.inv.reduce((t, x) => t + (x && A.IT[x.id] && A.IT[x.id].cat === r.cat ? (x.n || 1) : 0), 0);
+      A.giveItem(want, r.n || 1); const had = fits();
       p.x = vn.x; p.y = vn.y + 60; p.dir = 1; await step(); await press('Space'); await run(0.4);
       let gave = false;
       for (let i = 0; i < 60 && (G.ui.length || G.busy) && !A.S.moveIn; i++) { const tp = top(); const k = tp && tp.opts ? tp.opts.findIndex(o => /brought/.test(o)) : -1; if (k >= 0) { gave = true; tp.sel = k; } await press("Space"); await run(0.15); }
       await untilIdle(120);
       ok(gave, 'the visitor offers a "here, I brought" choice when you have ' + r.text);
       ok(A.S.moveIn && A.S.moveIn.id === vi.id && vi.agreed, 'giving ' + r.text + ' convinces them to move in');
-      ok(A.countItem(want) === had - (r.n || 1), 'the gift leaves your pockets');
+      ok(fits() === had - (r.n || 1), 'the gift leaves your pockets (' + r.text + ')');
       ok(A.lotState(A.BLD['v_' + vi.id]) === 'sold', 'their lot shows SOLD');
       errCheck('visitor talk and gift');
       // next morning: the house is up

@@ -3275,7 +3275,7 @@ function spawnBug() {
     else if (loc === 'B') spot = randViewTile((x, y) => ter(x, y) === T_SAND && !objAt(x, y));
     else spot = randViewTile((x, y) => (ter(x, y) === T_GRASS || ter(x, y) === T_DIRT) && !objAt(x, y) && !BLK[y * MW + x]);
     if (!spot) continue;
-    const b = weightedPick(list.map(x => [x, rarityW(x.price)]), Math.random);
+    const b = weightedPick(list, Math.random);
     const [x, y] = spot, px = (x + 0.5) * TS, py = (y + 0.6) * TS;
     if (dist(px, py, G.p.x, G.p.y) < 240) continue;
     const bug = { id: b.id, loc, x: px, y: py, hx: px, hy: py, z: 0, t: 0, ph: Math.random() * 6, life: 40 + Math.random() * 40, flee: 0, tile: [x, y] };
@@ -3375,7 +3375,7 @@ function spawnFish() {
   const spot = randViewTile((x, y) => isWater(x, y) && ter(x, y) !== T_BRIDGE && (ter(x, y) !== T_SEA || y < shoreY(x) + 7) && waterLoc(x, y), 60);
   if (!spot) return;
   const [x, y] = spot, loc = waterLoc(x, y), list = availFish(loc); if (!list.length) return;
-  const f = weightedPick(list.map(f => [f, rarityW(f.price)]), Math.random);
+  const f = weightedPick(list, Math.random);
   G.fish.push({ id: f.id, sz: +f.sz, x: (x + 0.5) * TS, y: (y + 0.5) * TS, a: Math.random() * 6.28, t: 0, st: 'swim', life: 60 + Math.random() * 40, wt: 0 });
 }
 function fishOk(x, y) { const tx = Math.floor(x / TS), ty = Math.floor(y / TS); return isWater(tx, ty) && ter(tx, ty) !== T_BRIDGE && ter(tx, ty) !== T_PIER; }
@@ -3401,7 +3401,7 @@ function updateFish(dt) {
   if (bob) {
     bob.t += dt;
     if (!bob.landed) { if (bob.t >= 0.32) { bob.landed = true; bob.t = 0; sfx('plop'); burst(bob.x, bob.y, 'splash', 6, '#fff'); if (!G.fish.some(f => dist(f.x, f.y, bob.x, bob.y) < 300)) bob.lure = 1.5 + Math.random() * 2; } }
-    else if (bob.lure != null && !bob.fish) { bob.lure -= dt; if (bob.lure <= 0) { bob.lure = null; const loc = waterLoc(Math.floor(bob.x / TS), Math.floor(bob.y / TS)), list = loc ? availFish(loc) : []; if (list.length) { const f = weightedPick(list.map(f => [f, rarityW(f.price)]), Math.random); const a = Math.random() * 6.28; let fx = bob.x + Math.cos(a) * 200, fy = bob.y + Math.sin(a) * 200; if (!fishOk(fx, fy)) { fx = bob.x + Math.cos(a) * 90; fy = bob.y + Math.sin(a) * 90; } if (fishOk(fx, fy)) { const nf = { id: f.id, sz: +f.sz, x: fx, y: fy, a, t: 0, st: 'approach', life: 60, wt: 0, fadeIn: 0 }; G.fish.push(nf); bob.fish = nf; } } } }
+    else if (bob.lure != null && !bob.fish) { bob.lure -= dt; if (bob.lure <= 0) { bob.lure = null; const loc = waterLoc(Math.floor(bob.x / TS), Math.floor(bob.y / TS)), list = loc ? availFish(loc) : []; if (list.length) { const f = weightedPick(list, Math.random); const a = Math.random() * 6.28; let fx = bob.x + Math.cos(a) * 200, fy = bob.y + Math.sin(a) * 200; if (!fishOk(fx, fy)) { fx = bob.x + Math.cos(a) * 90; fy = bob.y + Math.sin(a) * 90; } if (fishOk(fx, fy)) { const nf = { id: f.id, sz: +f.sz, x: fx, y: fy, a, t: 0, st: 'approach', life: 60, wt: 0, fadeIn: 0 }; G.fish.push(nf); bob.fish = nf; } } } }
     if (bob.st === 'bite') { bob.bt -= dt; if (bob.bt <= 0) { const f = bob.fish; if (f) { f.st = 'flee'; f.a = Math.atan2(f.y - G.p.y, f.x - G.p.x); } bob.fish = null; bob.st = 'wait'; floatText('It got away...'); sfx('miss'); } }
   }
 }
@@ -3447,9 +3447,9 @@ function reelIn(silent) {
 }
 function drawFishShadows(t) {
   for (const f of G.fish) {
-    const s = 0.5 + f.sz * 0.22, fade = f.st === 'flee' ? 1 - (f.fade || 0) / 0.8 : Math.min(1, f.t * 1.5);
+    const s = 0.75 + f.sz * 0.26, fade = f.st === 'flee' ? 1 - (f.fade || 0) / 0.8 : Math.min(1, f.t * 1.5);
     const wig = Math.sin(f.t * (f.st === 'swim' ? 5 : 12)) * 0.15;
-    ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.a + wig); ctx.globalAlpha = 0.45 * fade;
+    ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.a + wig); ctx.globalAlpha = 0.62 * fade;
     ctx.fillStyle = '#123a4a'; ell(0, 0, 22 * s, 11 * s); ctx.fill(); poly([-18 * s, 0, -32 * s, -9 * s, -32 * s, 9 * s]); ctx.fill();
     ctx.restore();
   }
