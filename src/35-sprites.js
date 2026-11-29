@@ -130,6 +130,16 @@ function animalHead(c, dir, hy, blink) {
     if (sp === 'sheep') { ctx.fillStyle = ol; for (let i = 0; i < 9; i++) { const a = Math.PI * (0.9 + i * 0.15); circ(Math.cos(a) * 32, hy + Math.sin(a) * 30 - 4, 17); ctx.fill(); } ctx.fillStyle = f; for (let i = 0; i < 9; i++) { const a = Math.PI * (0.9 + i * 0.15); circ(Math.cos(a) * 32, hy + Math.sin(a) * 30 - 4, 14); ctx.fill(); } }
     if (sp === 'hedgehog') { ctx.fillStyle = ol; for (let i = 0; i < 9; i++) { const a = Math.PI * (0.85 + i * 0.16) + (side ? -0.6 : 0); poly([Math.cos(a) * 22, hy + Math.sin(a) * 22, Math.cos(a + 0.18) * 52, hy + Math.sin(a + 0.18) * 50, Math.cos(a + 0.36) * 22, hy + Math.sin(a + 0.36) * 22]); ctx.fill(); } ctx.fillStyle = f; for (let i = 0; i < 9; i++) { const a = Math.PI * (0.85 + i * 0.16) + (side ? -0.6 : 0); poly([Math.cos(a) * 22, hy + Math.sin(a) * 22, Math.cos(a + 0.18) * 47, hy + Math.sin(a + 0.18) * 45, Math.cos(a + 0.36) * 22, hy + Math.sin(a + 0.36) * 22]); ctx.fill(); } }
     if (sp === 'bird') { ctx.fillStyle = f2; for (let i = 0; i < 3; i++) { ctx.save(); ctx.translate((side ? -6 : 0) + (i - 1) * 6, hy - 32); ctx.rotate((i - 1) * 0.35 - (side ? 0.3 : 0)); ctx.fillStyle = ol; ell(0, -12, 7, 16); ctx.fill(); ctx.fillStyle = f2; ell(0, -12, 4.5, 13); ctx.fill(); ctx.restore(); } }
+    if (sp === 'fox') for (const s of side ? [-0.35, 0.45] : [-1, 1]) { ctx.save(); ctx.translate(s * 22, hy - 28); ctx.rotate(s * 0.28); ctx.fillStyle = ol; poly([-15, 8, 0, -40, 15, 8]); ctx.fill(); ctx.fillStyle = f; poly([-11, 5, 0, -33, 11, 5]); ctx.fill(); ctx.fillStyle = '#5a3020'; poly([-5, -18, 0, -33, 5, -18]); ctx.fill(); if (!back) { ctx.fillStyle = f2; poly([-6, 4, 0, -18, 6, 4]); ctx.fill(); } ctx.restore(); }
+    if (sp === 'squirrel') for (const s of side ? [-0.3] : [-1, 1]) { ctx.save(); ctx.translate(s * 22, hy - 30); ctx.rotate(s * 0.2); ctx.fillStyle = ol; ell(0, -8, 11, 18); ctx.fill(); ctx.fillStyle = f; ell(0, -8, 8, 15); ctx.fill(); ctx.fillStyle = shade(f, -0.2); poly([-4, -20, 0, -34, 4, -20]); ctx.fill(); if (!back) { ctx.fillStyle = f2; ell(0, -5, 4, 9); ctx.fill(); } ctx.restore(); }
+    if (sp === 'pig') for (const s of side ? [-0.3] : [-1, 1]) { ctx.save(); ctx.translate(s * 24, hy - 28); ctx.rotate(s * 0.5); ctx.fillStyle = ol; poly([-13, 6, 2, -20, 14, 6]); ctx.fill(); ctx.fillStyle = f; poly([-9, 3, 2, -14, 10, 3]); ctx.fill(); ctx.fillStyle = f2; poly([-4, 1, 2, -8, 6, 1]); ctx.fill(); ctx.restore(); }
+    if (sp === 'koala') for (const s of side ? [-0.45] : [-1, 1]) { ctx.fillStyle = ol; circ(s * 32, hy - 20, 22); ctx.fill(); ctx.fillStyle = f; circ(s * 32, hy - 20, 19); ctx.fill(); if (!back) { ctx.fillStyle = f2; circ(s * 32, hy - 19, 12); ctx.fill(); } }
+    if (sp === 'deer') {
+      for (const s of side ? [-0.2] : [-1, 1]) { ctx.strokeStyle = ol; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(s * 12, hy - 28); ctx.lineTo(s * 18, hy - 54); ctx.moveTo(s * 16, hy - 44); ctx.lineTo(s * 28, hy - 52); ctx.stroke(); ctx.strokeStyle = '#f2dcb0'; ctx.lineWidth = 4.5; ctx.stroke(); }
+      for (const s of side ? [-0.7] : [-1, 1]) { ctx.save(); ctx.translate(s * 34, hy - 14); ctx.rotate(s * 0.9); ctx.fillStyle = ol; ell(0, -6, 10, 19); ctx.fill(); ctx.fillStyle = f; ell(0, -6, 7, 16); ctx.fill(); if (!back) { ctx.fillStyle = '#ffc8c8'; ell(0, -6, 3.5, 10); ctx.fill(); } ctx.restore(); }
+    }
+    if (sp === 'dog' && back) for (const s of [-1, 1]) { ctx.save(); ctx.translate(s * 30, hy - 18); ctx.rotate(s * -0.35); ctx.fillStyle = ol; ell(0, 18, 14, 27); ctx.fill(); ctx.fillStyle = f2; ell(0, 18, 11, 24); ctx.fill(); ctx.restore(); }
+    if (sp === 'duck') { ctx.fillStyle = ol; ell(side ? -4 : 2, hy - 38, 6, 12, 0.4); ctx.fill(); ctx.fillStyle = f; ell(side ? -4 : 2, hy - 38, 3.5, 9, 0.4); ctx.fill(); }
   };
   ears();
   // head base
@@ -142,6 +152,9 @@ function animalHead(c, dir, hy, blink) {
   else if (sp === 'capybara') { rr(-32 + (side ? 4 : 0), hy - 30, 64 + (side ? 12 : 0), 62, 27); ctx.fill(); }
   else { circ(0, hy, headR); ctx.fill(); }
   if (sp === 'sheep') { ctx.fillStyle = f; for (let i = 0; i < 5; i++) { circ(-22 + i * 11, hy - 30, 11); ctx.fill(); } if (!back) for (const s of side ? [-0.6] : [-1, 1]) { ctx.fillStyle = ol; ell(s * 38, hy - 2, 14, 8, s * 0.3); ctx.fill(); ctx.fillStyle = f2; ell(s * 38, hy - 2, 11, 5.5, s * 0.3); ctx.fill(); } }
+  if (sp === 'dog' && !back) for (const s of side ? [-0.55] : [-1, 1]) { ctx.save(); ctx.translate(s * 30, hy - 18); ctx.rotate(s * -0.35); ctx.fillStyle = ol; ell(0, 18, 14, 27); ctx.fill(); ctx.fillStyle = f2; ell(0, 18, 11, 24); ctx.fill(); ctx.restore(); }
+  if (sp === 'penguin' && !back) { ctx.fillStyle = f2; if (side) { ell(fx + 12, hy + 6, 22, 24); ctx.fill(); } else { circ(-12, hy + 2, 19); ctx.fill(); circ(12, hy + 2, 19); ctx.fill(); ell(0, hy + 14, 26, 18); ctx.fill(); } }
+  if (sp === 'koala' && !back) { ctx.fillStyle = shade(f, 0.18); ell(fx + (side ? 10 : 0), hy + 10, 18, 13); ctx.fill(); }
   if (sp === 'badger' && !back) { ctx.fillStyle = f2; ell(fx, hy - 10, 9, 28); ctx.fill(); ctx.fillStyle = '#3a3a40'; for (const s of side ? [1] : [-1, 1]) { ell(fx + s * 16, hy + 2, 9, 12, s * 0.3); ctx.fill(); } }
   if (sp === 'tortoise' && !back) { ctx.fillStyle = shade(f, 0.2); ell(fx - 6, hy - 14, 14, 7, -0.3); ctx.fill(); }
   if (back) {
@@ -151,6 +164,12 @@ function animalHead(c, dir, hy, blink) {
   }
   // muzzle / beak / face patch
   if (sp === 'bear' || sp === 'capybara' || sp === 'goat' || sp === 'tortoise' && false) { ctx.fillStyle = f2; ell(fx + (side ? 16 : 0), hy + 12, sp === 'capybara' ? 22 : 16, sp === 'capybara' ? 15 : 11); ctx.fill(); ctx.fillStyle = '#3a2a2a'; ell(fx + (side ? 26 : 0), hy + 6, 7, 5); ctx.fill(); }
+  if (sp === 'fox') { ctx.fillStyle = f2; if (side) poly([fx - 4, hy + 2, fx + 36, hy + 4, fx + 30, hy + 18, fx + 4, hy + 24]); else { ell(fx - 13, hy + 13, 15, 12); ctx.fill(); ell(fx + 13, hy + 13, 15, 12); } ctx.fill(); ctx.fillStyle = '#2a1a1a'; ell(fx + (side ? 33 : 0), hy + 6, 6, 4.5); ctx.fill(); }
+  if (sp === 'dog' || sp === 'squirrel' || sp === 'deer') { ctx.fillStyle = sp === 'dog' ? shade(f, 0.3) : f2; ell(fx + (side ? 16 : 0), hy + 12, sp === 'dog' ? 18 : 14, sp === 'dog' ? 12 : 10); ctx.fill(); ctx.fillStyle = sp === 'squirrel' ? '#7a4a3a' : '#2a1a1a'; ell(fx + (side ? 28 : 0), hy + 6, sp === 'dog' ? 8 : 6, sp === 'dog' ? 6 : 4.5); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,0.6)'; circ(fx + (side ? 26 : -2), hy + 4, 2); ctx.fill(); }
+  if (sp === 'pig') { const sx = fx + (side ? 26 : 0); ctx.fillStyle = ol; ell(sx, hy + 10, side ? 11 : 16, 12); ctx.fill(); ctx.fillStyle = f2; ell(sx, hy + 10, side ? 8 : 13, 9); ctx.fill(); ctx.fillStyle = shade(f2, -0.35); for (const k of side ? [3] : [-5, 5]) { ell(sx + k, hy + 10, 2.5, 3.5); ctx.fill(); } }
+  if (sp === 'koala') { ctx.fillStyle = ol; ell(fx + (side ? 26 : 0), hy + 6, side ? 9 : 10, 13); ctx.fill(); ctx.fillStyle = '#3a3440'; ell(fx + (side ? 26 : 0), hy + 6, side ? 6.5 : 7.5, 10.5); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,0.5)'; ell(fx + (side ? 24 : -3), hy + 1, 2, 3); ctx.fill(); }
+  if (sp === 'penguin') { ctx.fillStyle = ol; if (side) poly([24, hy + 2, 48, hy + 8, 24, hy + 15]); else poly([-9, hy + 7, 9, hy + 7, 0, hy + 21]); ctx.fill(); ctx.fillStyle = '#ffb040'; if (side) poly([26, hy + 4.5, 42, hy + 8, 26, hy + 12]); else poly([-6, hy + 9, 6, hy + 9, 0, hy + 18]); ctx.fill(); }
+  if (sp === 'duck') { ctx.fillStyle = ol; if (side) rr(18, hy + 2, 36, 18, 9); else ell(fx, hy + 13, 22, 11); ctx.fill(); ctx.fillStyle = f2; if (side) rr(21, hy + 5, 30, 12, 6); else ell(fx, hy + 13, 18.5, 7.5); ctx.fill(); ctx.strokeStyle = shade(f2, -0.3); ctx.lineWidth = 2; ctx.beginPath(); if (side) { ctx.moveTo(22, hy + 11); ctx.lineTo(48, hy + 11); } else { ctx.moveTo(fx - 15, hy + 13); ctx.lineTo(fx + 15, hy + 13); } ctx.stroke(); }
   if (sp === 'hedgehog') { ctx.fillStyle = f2; ell(fx + (side ? 8 : 0), hy + 6, 26, 24); ctx.fill(); ctx.fillStyle = '#2a2020'; circ(fx + (side ? 32 : 0), hy + 8, 5); ctx.fill(); }
   if (sp === 'bird') { ctx.fillStyle = ol; if (side) poly([22, hy - 2, 52, hy + 8, 22, hy + 18]); else poly([-11, hy + 6, 11, hy + 6, 0, hy + 22]); ctx.fill(); ctx.fillStyle = f2; if (side) poly([24, hy + 1, 46, hy + 8, 24, hy + 15]); else poly([-8, hy + 8, 8, hy + 8, 0, hy + 19]); ctx.fill(); }
   if (sp === 'mouse' || sp === 'cat' || sp === 'rabbit') { ctx.fillStyle = sp === 'mouse' ? f2 : '#ff8aa8'; ell(fx + (side ? 30 : 0), hy + 8, 5, 4); ctx.fill(); }
@@ -164,11 +183,26 @@ function animalHead(c, dir, hy, blink) {
   // mouth
   ctx.strokeStyle = '#3a2020'; ctx.lineWidth = 3; ctx.lineCap = 'round';
   if (sp === 'frog') { ctx.beginPath(); ctx.arc(fx + (side ? 8 : 0), hy + 2, side ? 18 : 22, 0.25, Math.PI - 0.25); ctx.stroke(); }
-  else if (sp !== 'bird') { const mx = fx + (side ? 22 : 0), my = hy + (sp === 'bear' || sp === 'capybara' || sp === 'goat' ? 18 : 14); ctx.beginPath(); ctx.arc(mx - 4, my, 4, 0.2, Math.PI - 0.2); ctx.stroke(); if (!side) { ctx.beginPath(); ctx.arc(mx + 4, my, 4, 0.2, Math.PI - 0.2); ctx.stroke(); } }
+  else if (sp !== 'bird' && sp !== 'penguin' && sp !== 'duck') { const mx = fx + (side ? 22 : 0), my = hy + (sp === 'bear' || sp === 'capybara' || sp === 'goat' || sp === 'dog' || sp === 'koala' ? 18 : sp === 'pig' ? 24 : sp === 'fox' ? 17 : 14); ctx.beginPath(); ctx.arc(mx - 4, my, 4, 0.2, Math.PI - 0.2); ctx.stroke(); if (!side) { ctx.beginPath(); ctx.arc(mx + 4, my, 4, 0.2, Math.PI - 0.2); ctx.stroke(); } }
   // cheeks
   ctx.fillStyle = 'rgba(255,120,140,0.35)'; for (const s of side ? [0.9] : [-1, 1]) { ell(fx + s * 22, hy + 8, 7, 4.5); ctx.fill(); }
 }
 
+// tails sit behind the body (in front of it when seen from behind)
+const TAILS = { fox: 1, squirrel: 1, dog: 1, pig: 1, deer: 1, duck: 1, penguin: 1 };
+function drawTail(c, side, t, backView) {
+  const sp = c.sp, f = c.fur, f2 = c.fur2, o = OUT, wag = Math.sin(t * (sp === 'dog' ? 9 : 2.4)) * (sp === 'dog' ? 0.25 : 0.08);
+  ctx.save();
+  if (backView) ctx.translate(0, -26); else if (side) ctx.translate(-20, -30); else ctx.translate(22, -34);
+  ctx.rotate(wag + (side ? -0.25 : backView ? 0 : 0.2));
+  if (sp === 'fox') { ctx.fillStyle = o; ell(-14, -16, 18, 34, -0.7); ctx.fill(); ctx.fillStyle = f; ell(-14, -16, 14.5, 30.5, -0.7); ctx.fill(); ctx.fillStyle = f2; ell(-30, -30, 9, 11, -0.7); ctx.fill(); }
+  else if (sp === 'squirrel') { ctx.fillStyle = o; ell(-12, -34, 23, 42, -0.25); ctx.fill(); circ(-2, -74, 20); ctx.fill(); ctx.fillStyle = f; ell(-12, -34, 19.5, 38.5, -0.25); ctx.fill(); circ(-2, -74, 16.5); ctx.fill(); ctx.fillStyle = shade(f, 0.18); ell(-16, -36, 7, 26, -0.25); ctx.fill(); }
+  else if (sp === 'dog') { ctx.strokeStyle = o; ctx.lineWidth = 13; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-18, -8, -14, -30); ctx.stroke(); ctx.strokeStyle = f; ctx.lineWidth = 7; ctx.stroke(); }
+  else if (sp === 'pig') { ctx.strokeStyle = o; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(-8, -4, 7, 0, Math.PI * 1.6); ctx.stroke(); ctx.strokeStyle = f2; ctx.lineWidth = 3.5; ctx.stroke(); }
+  else if (sp === 'deer') { ctx.fillStyle = o; ell(-6, -6, 10, 12, -0.4); ctx.fill(); ctx.fillStyle = '#ffffff'; ell(-6, -6, 7, 9, -0.4); ctx.fill(); }
+  else { ctx.fillStyle = o; poly([2, 4, -22, -4, -6, 12]); ctx.fill(); ctx.fillStyle = sp === 'duck' ? f : shade(f, 0.1); poly([0, 5, -16, -1, -5, 9]); ctx.fill(); }
+  ctx.restore();
+}
 function drawChar(c, x, y, dir, st) {
   st = st || {};
   const t = st.t || 0, walk = st.walk != null ? st.walk : -1, side = dir >= 2;
@@ -185,6 +219,7 @@ function drawChar(c, x, y, dir, st) {
   const skin = human ? SKINS[c.skin || 0] : c.fur;
   // tortoise shell behind
   if (c.sp === 'tortoise') { ctx.fillStyle = OUT; ell(side ? -20 : 0, -42, 36, 32); ctx.fill(); ctx.fillStyle = c.fur2; ell(side ? -20 : 0, -42, 32, 28); ctx.fill(); ctx.strokeStyle = shade(c.fur2, -0.3); ctx.lineWidth = 3; for (let i = -1; i <= 1; i++) { rr((side ? -20 : 0) + i * 18 - 8, -56, 16, 22, 5); ctx.stroke(); } }
+  if (TAILS[c.sp] && dir !== 1) drawTail(c, side, t, false);
   // feet
   const sw = walk >= 0 ? Math.sin(walk * Math.PI * 2) * 7 : 0;
   ctx.fillStyle = OUT;
@@ -203,6 +238,7 @@ function drawChar(c, x, y, dir, st) {
   const tool = st.tool, swing = st.swing || 0;
   if (side) { ctx.save(); ctx.translate(-4, by0 + 6); ctx.rotate(-armSw); ctx.fillStyle = OUT; rr(-6, -2, 12, 30, 6); ctx.fill(); ctx.fillStyle = top.c; rr(-4, 0, 8, 16, 4); ctx.fill(); ctx.fillStyle = skin; circ(0, 25, 6); ctx.fill(); ctx.restore(); }
   drawTopShape(top, bw, by0, by1, dir, t);
+  if (TAILS[c.sp] && dir === 1) drawTail(c, false, t, true);
   // front arms
   const drawArm = (ax, rot, hold) => {
     ctx.save(); ctx.translate(ax, by0 + 6); ctx.rotate(rot);

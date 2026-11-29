@@ -16,6 +16,9 @@ const HOBBY_LINES = {
   fitness: ['I did 50 laps around the plaza! Then 50 more! Then I sat down, {cp}.', 'Stretching is important! Reach for the sky! Higher! {cp}!'],
   music: ['I\'ve been humming a new tune all day. Bramble\'s shop music gets stuck in my head, {cp}!', 'Music sounds best at night, when the island is quiet, {cp}.'],
   fashion: ['I\'m designing an outfit inspired by sea glass. Dreamy, {cp}!', 'Accessories, darling! A hat changes everything, {cp}.'],
+  cooking: ['I made soup today! It was mostly water. Next time I\'ll add the vegetables, {cp}!', 'The secret to good food is sharing it with friends, {cp}!'],
+  reading: ['I\'m reading a book about the sea. Chapter one is just waves. I love it, {cp}.', 'A rainy day and a good book. What more could anyone want, {cp}?'],
+  exploring: ['I found a path behind the waterfall. Kidding. But I looked, {cp}!', 'Every beach has its own shells. I keep a map of them all, {cp}.'],
   stars: ['I counted three shooting stars last night. I wished for more shooting stars, {cp}.', 'Star fragments wash up on the beach the morning after you wish. Magic, {cp}!'],
 };
 const BDAY_LINES = ['It\'s my BIRTHDAY today, {p}! Thank you for coming to see me, {cp}!', 'Guess what, {p}? Today\'s my birthday! It\'s already the best day, {cp}!'];
@@ -57,14 +60,15 @@ function emote(n, e, sec) { n.emote = e; n.emT = sec || 1.6; }
 async function talkTo(n) {
   faceNpc(n);
   if (n.staff) return staffTalk(n);
+  if (n.visitor) return visitorTalk(n);
   const v = n.v, vs = S.vill[v.id], L = LINES[v.pers];
-  const other = pick(VILL.filter(x => x.id !== v.id)).name;
+  const other = pick(RES().filter(x => x.id !== v.id)).name;
   const F = s => fillT(s, { cp: v.cp, v: other });
   if (n.sleeping) { await say('', v.name + ' is fast asleep... Zzz. Better let them rest.'); return; }
   if (!vs.met) {
     vs.met = true; vs.fr += 2; emote(n, '!');
-    await say(n, F(INTRO_LINES[v.pers]));
-    if (VILL.every(x => S.vill[x.id].met)) todo('talkall');
+    await say(n, F(v.hello || INTRO_LINES[v.pers]));
+    if (RES().every(x => S.vill[x.id].met)) todo('talkall');
   } else {
     let hi;
     if (isBday(v)) { hi = pick(BDAY_LINES); emote(n, 'heart', 2); }
@@ -174,6 +178,50 @@ async function villRequest(n, v, vs, F, r) {
   await say(n, F('Oh, ' + (r.id ? 'wonderful' : aName(IT[s.id].name)) + '! This is exactly what I wanted! Thank you, {p}! Here, this is for you, {cp}!'));
   giveItem(r.reward, 1);
   await itemCard(r.reward, v.name + ' gave you ' + aName(IT[r.reward].name) + '!', null);
+}
+
+// ---------- newcomers visiting the plaza ----------
+const VISIT_LINES = {
+  sunny: ['I\'ve been looking for a new home, and this island feels just right!', 'If I had {r} I\'d be SO happy. Happy enough to stay forever, {cp}!'],
+  grumpy: ['I\'ve been thinking about settling down somewhere quiet. Somewhere like... here.', 'Bring me {r} and maybe I\'ll stick around. Maybe, {cp}.'],
+  sleepy: ['This island is so peaceful... I could live here, I think...', 'If somebody brought me {r}, I\'d feel right at home, {cp}...'],
+  sporty: ['I need a new training ground, and these hills are perfect!', 'Help me out with {r}, and I\'ll move here in a heartbeat, {cp}!'],
+  sweet: ['I\'ve always dreamed of living somewhere like this.', 'If you could find me {r}, I think I\'d feel brave enough to stay, {cp}.'],
+  fancy: ['An island with style! I have been searching for one for ages.', 'Bring me {r}, darling, and I may just make this my home, {cp}.'],
+  dreamy: ['The stars here look so close. I think I belong here.', 'Maybe if I had {r}... yes. Then I\'d know it\'s meant to be, {cp}.'],
+  bold: ['I\'m done traveling for a while. Need a place to call home.', 'Hook me up with {r} and I\'m moving in. Deal, {cp}?'],
+};
+async function visitorTalk(n) {
+  const v = n.v, vs = S.vill[v.id], vi = S.visitor, r = vi.req;
+  const F = s => fillT(s.replace('{r}', r.text), { cp: v.cp });
+  const L = VISIT_LINES[v.pers];
+  if (vi.agreed) { await say(n, F(pick(['I\'m packing up all my things! See you tomorrow, neighbor, {cp}!', 'Tomorrow I\'ll be your neighbor! I can\'t wait, {cp}!']))); return; }
+  if (!vs.met) {
+    vs.met = true; vs.fr += 2; emote(n, '!');
+    await say(n, F(v.hello));
+  } else if (!vi.talked) await say(n, F(pick(['Oh, it\'s you, {p}! I came back to visit, {cp}.', 'Hi again, {p}! I couldn\'t stay away from this island, {cp}.'])));
+  if (!S.talked[v.id]) { S.talked[v.id] = 1; stat('talk'); vs.fr += 1; }
+  if (!vi.talked) { vi.talked = true; await say(n, F(L[0])); await say(n, F(L[1])); }
+  for (;;) {
+    const has = S.inv.some(s => s && reqMatches(r, s));
+    const opts = [];
+    if (has) opts.push(['Here, I brought ' + r.text + '!', 'give']);
+    opts.push(['Tell me about yourself', 'chat'], ['I\'ll look for one!', 'bye']);
+    const k = await choose(n, F(has ? 'Oh! Is that ' + r.text + '?' : 'Do you think you could find me ' + r.text + ', {p}?'), opts.map(o => o[0]), { cancel: opts.length - 1 });
+    const act = opts[k][1];
+    if (act === 'bye') { await say(n, F('I\'ll be here in the plaza until this evening, {cp}!')); return; }
+    if (act === 'chat') { emote(n, 'note'); await say(n, F(pick([...(HOBBY_LINES[v.hobby] || []), ...LINES[v.pers].chat.filter(l => !l.includes('{v}'))]))); continue; }
+    const i = await pickItem('Give ' + v.name + ' ' + r.text, s => reqMatches(r, s), { hint: [['A', 'Give'], ['B', 'Back']] });
+    if (i < 0) continue;
+    if (r.id) removeItem(r.id, r.n); else removeSlot(i, 1);
+    r.done = true; vi.agreed = true; vs.fr = Math.min(100, vs.fr + 5);
+    S.moveIn = { id: v.id, day: TM.dayKey }; invalidateSprites();
+    n.happy = true; emote(n, 'heart', 3); sfx('sparkle');
+    for (let k2 = 0; k2 < 6; k2++) floatFx(n.x + (Math.random() - 0.5) * 60, n.y - 140, 'heart', '#ff6a9a');
+    await say(n, F('This is perfect! You know what, {p}? I\'ve made up my mind. I\'m moving to Acorn Cove, {cp}!'));
+    sfx('star'); await banner(null, v.name + ' is moving in!', 'Their house goes up on an empty lot tonight. Visit tomorrow!', false, t => { ctx.save(); ctx.translate(0, 110); ctx.scale(0.85, 0.85); drawChar(villChar(v), 0, 0, 0, { t, walk: -1, blink: blinkAt(t, 1), happy: true }); ctx.restore(); });
+    return;
+  }
 }
 
 // ---------- staff ----------
@@ -444,10 +492,12 @@ async function readBoard() {
   const ev = eventNow();
   const evInfo = { harvest: ['Harvest Festival', 'Hazel is cooking in the plaza from 9 AM to 9 PM. Bring her pumpkins, fruit, mushrooms, fish, and acorns for special prizes!'], lights: ['Winter Lights', 'The whole island twinkles at night all December long. Look out for presents on the 24th and 25th!'], newyear: ['New Year', 'Happy New Year! Fireworks light up the sky at night.'], bloom: ['Bloom Week', 'Cherry blossoms are in full bloom! Catch drifting petals with your net for blossom crafts.'], fireworks: ['Summer Fireworks', 'Every Sunday in August, fireworks fill the night sky over the plaza from 7 PM.'] };
   if (ev && evInfo[ev]) rows.push({ label: evInfo[ev][0], sub: 'Happening now!', tag: 'EVENT', tagCol: '#e8884a', detail: [evInfo[ev][1]] });
+  { const left = NEWCOMERS().filter(v => !S.moved[v.id]).length, vis = visitorHere();
+    rows.push({ label: 'New neighbors', sub: vis ? 'A visitor is in the plaza today!' : left ? left + ' empty lot' + (left > 1 ? 's' : '') + ' on the island' : 'Every house is full!', tag: vis ? 'TODAY' : null, tagCol: '#e05a9a', detail: ['Visitors sometimes come to the plaza looking for a new home. Talk to them and help them out, and they might move into one of the empty lots!', 'Neighbors on the island: ' + RES().length + '.'] }); }
   rows.push({ label: 'Wren\'s Wagon', sub: wrenHere() ? 'In the plaza today!' : 'Visits Wednesdays and Saturdays', tag: wrenHere() ? 'TODAY' : null, tagCol: '#e05a5a', detail: ['Wren the traveling merchant brings rare furniture from faraway islands. Each piece is one of a kind!'] });
   rows.push({ label: 'Bramble & Co.', sub: storeOpen() ? 'Open now until 10 PM' : 'Closed. Opens at 8 AM', detail: ['Buy tools, furniture, clothes, seeds, and saplings. Sell anything you find! The sell box by the shop works any time.'] });
   for (const t of S.tasks || []) rows.push({ label: t.text, sub: 'Cove Task  ·  +300 acorns', check: t.done, detail: [t.done ? 'Done! Nice work.' : 'Progress: ' + Math.min(t.n, (S.stats[t.stat] || 0) - t.base) + ' / ' + t.n] });
-  const bdays = VILL.filter(v => v.bday[0] === TM.dmonth).map(v => v.name + ' (' + MON3[v.bday[0] - 1] + ' ' + v.bday[1] + ')');
+  const bdays = RES().filter(v => v.bday[0] === TM.dmonth).map(v => v.name + ' (' + MON3[v.bday[0] - 1] + ' ' + v.bday[1] + ')');
   if (bdays.length) rows.push({ label: 'Birthdays this month', sub: bdays.join(', '), detail: ['Neighbors love any gift on their birthday!'] });
   const tips = shuffle(TIPS.slice(), rng(hashStr('tips' + TM.dayKey))).slice(0, 3);
   for (const tp of tips) rows.push({ label: 'Island tip', sub: tp.slice(0, 44) + '...', detail: [tp] });

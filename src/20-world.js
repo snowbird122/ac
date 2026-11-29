@@ -23,10 +23,37 @@ const BUILD = [
   { id: 'museum', kind: 'museum', x: 56, y: 8, w: 7, h: 5, name: 'Acorn Cove Museum' },
   { id: 'home', kind: 'home', x: 15, y: 33, w: 3, h: 3, name: 'Your house' },
 ];
-const VHOUSE = { pippa: [7, 25], barnaby: [55, 29], tofu: [21, 44], juno: [63, 21], clover: [9, 41], rococo: [35, 39], mossy: [67, 11], ziggy: [59, 44] };
+const VHOUSE = { pippa: [7, 25], barnaby: [55, 29], tofu: [21, 44], juno: [63, 21], clover: [9, 41], rococo: [35, 39], mossy: [67, 11], ziggy: [59, 44],
+  // lots for newcomers (stay empty until someone moves in)
+  fennel: [13, 8], waffle: [38, 9], parsnip: [17, 26], tansy: [42, 26], fern: [65, 30], percival: [6, 33], wattle: [55, 37], puddle: [70, 17] };
 for (const v of VILL) { const [x, y] = VHOUSE[v.id]; BUILD.push({ id: 'v_' + v.id, kind: 'vhouse', vid: v.id, x, y, w: 3, h: 3, name: v.name + '\'s house' }); }
 for (const b of BUILD) { b.dx = b.x + (b.w >> 1); b.dy = b.y + b.h - 1; }
 const BLD = {}; for (const b of BUILD) BLD[b.id] = b;
+// trees and rocks never start right beside a house, so they can't hide its front
+const NEARB = new Uint8Array(MW * MH); for (const b of BUILD) for (let y = b.y - 1; y <= b.y + b.h + 2; y++) for (let x = b.x - 1; x <= b.x + b.w; x++) if (x >= 0 && y >= 0 && x < MW && y < MH) NEARB[y * MW + x] = 1;
+// residents: the first eight plus any newcomer who has moved in
+function isResident(v) { return !v.nc || !!(S && S.moved && S.moved[v.id]); }
+function RES() { return VILL.filter(isResident); }
+function NEWCOMERS() { return VILL.filter(v => v.nc); }
+// an empty lot (null when someone lives there): 'sold' once a newcomer has agreed to move in
+function lotState(b) {
+  if (b.kind !== 'vhouse') return null;
+  const v = VILL.find(x => x.id === b.vid);
+  if (isResident(v)) return null;
+  return S && S.moveIn && S.moveIn.id === v.id ? 'sold' : 'sale';
+}
+// clear anything that grew on a newcomer's lot in an older save (never the island's fixed props)
+const FIXED_OBJ = { board: 1, bench: 1, lamp: 1, mailbox: 1, oak: 1, sellbox: 1, sign: 1 };
+function clearLots(list) {
+  for (const v of list || NEWCOMERS()) {
+    const b = BLD['v_' + v.id];
+    for (let y = b.y - 1; y <= b.y + b.h + 2; y++) for (let x = b.x - 1; x <= b.x + b.w; x++) {
+      const o = objAt(x, y); if (!o || FIXED_OBJ[o.t]) continue;
+      if (o.t === 'furn' || (o.t === 'item' && !o.beach)) S.storage.push({ id: o.id, n: o.n || 1 });
+      OBJ.delete(y * MW + x); markDirty(x, y);
+    }
+  }
+}
 // static props (block one tile each)
 const PROPS = [
   { t: 'board', x: 25, y: 28 }, { t: 'lamp', x: 24, y: 27 }, { t: 'lamp', x: 32, y: 27 }, { t: 'lamp', x: 24, y: 35 }, { t: 'lamp', x: 32, y: 35 },
@@ -100,7 +127,7 @@ function genObjects(seed) {
   const R = rng(seed);
   const native = pick(['apple', 'orange', 'pear', 'peach', 'cherry'], R);
   S.native = native;
-  const okTree = (x, y) => freeGround(x, y) && !nearType(x, y, 1, t => t !== T_GRASS) && !nearType(x, y, 1, (t, xx, yy) => { const o = objAt(xx, yy); return o && o.t === 'tree'; }) && !PROPAT[y * MW + x];
+  const okTree = (x, y) => freeGround(x, y) && !nearType(x, y, 1, t => t !== T_GRASS) && !nearType(x, y, 1, (t, xx, yy) => { const o = objAt(xx, yy); return o && o.t === 'tree'; }) && !PROPAT[y * MW + x] && !NEARB[y * MW + x];
   const place = (n, x0, y0, x1, y1, mk, test) => { let c = 0; for (let i = 0; i < n * 40 && c < n; i++) { const x = Math.floor(lerp(x0, x1, R())), y = Math.floor(lerp(y0, y1, R())); if ((test || okTree)(x, y)) { setObj(x, y, mk(x, y)); c++; } } };
   const tree = (kind, fr) => () => ({ t: 'tree', kind, fr: fr || null, fruit: fr ? 3 : 0, st: 4, wood: 0, shook: 0 });
   place(10, 9, 26, 40, 48, tree('fruit', native));
@@ -263,8 +290,10 @@ function dailySpawns(first) {
     wren: shuffle(FURN.filter(f => f.src === 'wren').map(f => f.id), R).slice(0, 2).concat(pick(FURN.filter(f => f.src === 'shop' && f.price >= 4000), R).id),
     sold: {},
   };
+  // newcomers: yesterday's agreement becomes a house; a new visitor may come
+  newcomerDay(R, first);
   // villager requests + daily cove tasks
-  const vs = shuffle(VILL.map(v => v.id), R);
+  const vs = shuffle(RES().map(v => v.id), R);
   S.req = {};
   for (let i = 0; i < 2; i++) S.req[vs[i]] = makeRequest(vs[i], R);
   S.tasks = makeTasks(R);
@@ -272,6 +301,34 @@ function dailySpawns(first) {
   S.daily = { balloons: 0, rockHits: {}, moneyDug: false, wren: {} };
   queueMail(R, first);
   S.morningCard = !first;
+}
+// ---- newcomers ----
+const VISIT_REQ = [
+  { cat: 'fruit', n: 1, text: 'a piece of fruit', kind: 'fruit' }, { cat: 'flower', n: 1, text: 'a flower', kind: 'flower' }, { cat: 'fish', n: 1, text: 'a fish', kind: 'fish' },
+  { cat: 'bug', n: 1, text: 'a bug', kind: 'bug' }, { cat: 'shell', n: 1, text: 'a seashell', kind: 'shell' }, { id: 'wood', n: 3, text: '3 pieces of wood', kind: 'wood' },
+];
+function visitorHere() { const vi = S && S.visitor; return !!vi && vi.day === TM.dayKey && TM.hour >= 7 && TM.hour < 21 && !S.moved[vi.id]; }
+function startVisitor(R, day) {
+  const pool = NEWCOMERS().filter(v => !S.moved[v.id] && !(S.moveIn && S.moveIn.id === v.id));
+  if (!pool.length) return false;
+  // newcomers you have never met come first, then anyone who left without moving in
+  const fresh = pool.filter(v => !S.vill[v.id].met);
+  const v = pick(fresh.length ? fresh : pool, R);
+  S.visitor = { id: v.id, day: day || TM.dayKey, req: { ...pick(VISIT_REQ, R), done: false }, agreed: false, talked: false };
+  return true;
+}
+function newcomerDay(R, first) {
+  if (S.moveIn && S.moveIn.day !== TM.dayKey) {
+    const v = VILL.find(x => x.id === S.moveIn.id);
+    S.moved[v.id] = TM.dayKey; S.moveIn = null; S.newNeighbor = v.id; clearLots([v]);
+    addMail('Juniper', 'Wonderful news, ' + S.name + '! ' + v.name + ' the ' + v.sp + ' moved into their new house last night. Do go and say hello!');
+    addMail(v.name, fillT('Hi, {p}! I\'m all moved in! Thanks for helping me find my new home. Come visit any time, {cp}!', { cp: v.cp }), { id: pick(FURN.filter(f => f.src === 'shop' && f.price < 3000), R).id, n: 1 });
+    invalidateSprites();
+  } else S.newNeighbor = null;
+  if (S.visitor && S.visitor.day !== TM.dayKey) S.visitor = null;
+  if (first) { S.nextVisit = (S.stats.days || 1) + 1; return; }
+  if (S.nextVisit == null) S.nextVisit = S.stats.days;
+  if (!S.visitor && !S.moveIn && S.stats.days >= S.nextVisit && startVisitor(R)) S.nextVisit = S.stats.days + 2 + Math.floor(R() * 2);
 }
 function pickTree(R, f) { const ts = [...OBJ.values()].filter(o => o.t === 'tree' && o.st === 4 && (!f || f(o))); return ts.length ? pick(ts, R) : null; }
 function makeRequest(vid, R) {
@@ -308,7 +365,7 @@ function fillT(s, extra) { return s.replace(/\{p\}/g, S.name).replace(/\{cp\}/g,
 function queueMail(R, first) {
   if (first) { addMail('Mom', fillT('Dear {p}, I\'m so proud of you for moving to Acorn Cove! I tucked a little gift in with this letter. Make lots of friends! Love, Mom'), { id: 'cherrylamp', n: 1 }); return; }
   if (R() < 0.3) addMail('Mom', fillT(pick(MOM_LETTERS, R)), R() < 0.6 ? { id: pick(['medicine', 'apple', 'popper', 'cushion', 'flowervase', 'lantern', 'sweatercream', 'beanie'], R), n: 1 } : null);
-  for (const v of VILL) {
+  for (const v of RES()) {
     const vs = S.vill[v.id];
     if (vs && vs.fr >= 20 && R() < 0.12) addMail(v.name, fillT(pick(VLETTERS, R), { cp: v.cp }), { id: pick(FURN.filter(f => f.src === 'shop' && f.price < 3000), R).id, n: 1 });
     if (vs && vs.thank) { addMail(v.name, fillT('Thanks for the gift yesterday, {p}! I put it somewhere special. Here\'s something back! {cp}!', { cp: v.cp }), { id: pick(TOPS.concat(HATS), R).id, n: 1 }); vs.thank = false; }
@@ -317,6 +374,6 @@ function queueMail(R, first) {
   if (ev === 'harvest' && !S.mailFlags.harvest) { S.mailFlags.harvest = 1; addMail('Juniper', 'Hello, everyone! The Harvest Festival is here! Hazel the chef is cooking a feast in the plaza from 9 AM to 9 PM. Pumpkins are popping up all over the island. Come help her cook!'); }
   if (ev === 'lights' && !S.mailFlags.lights) { S.mailFlags.lights = 1; addMail('Juniper', 'Winter Lights season has begun! The island is twinkling every night this month. On December 24 and 25, look out for presents!'); }
   if (ev === 'bloom' && !S.mailFlags.bloom) { S.mailFlags.bloom = 1; addMail('Juniper', 'Bloom Week is here! The cherry trees are in full flower, and petals are drifting on the breeze. Catch some with your net for blossom crafts!'); }
-  if (TM.dmonth === S.bday[0] && TM.ddate === S.bday[1]) for (const v of VILL) addMail(v.name, fillT('HAPPY BIRTHDAY, {p}!! I hope today is as wonderful as you are! {cp}!', { cp: v.cp }), { id: pick(FURN.filter(f => f.src === 'shop'), R).id, n: 1 });
+  if (TM.dmonth === S.bday[0] && TM.ddate === S.bday[1]) for (const v of RES()) addMail(v.name, fillT('HAPPY BIRTHDAY, {p}!! I hope today is as wonderful as you are! {cp}!', { cp: v.cp }), { id: pick(FURN.filter(f => f.src === 'shop'), R).id, n: 1 });
   if (TM.dmonth === 12 && (TM.ddate === 24 || TM.ddate === 25) && !S.mailFlags['xmas' + TM.ddate]) { S.mailFlags['xmas' + TM.ddate] = 1; addMail('The Winter Lights', 'A little present, left by the lights. Happy holidays!', { id: TM.ddate === 24 ? 'giftpile' : 'wintertree', n: 1 }); }
 }

@@ -282,6 +282,86 @@ const tileC = (x, y) => [(x + 0.5) * A.TS || (x + 0.5) * 72, (y + 0.5) * 72];
   }
   p.x = (G.rd.w / 2) * TS; p.y = (G.rd.h - 0.8) * TS; await hold('KeyS', 0.8); await run(0.8);
 
+  // ---------- newcomers: a visitor comes, gets a gift, and moves in ----------
+  {
+    const NC = A.NEWCOMERS(), MWv = A.MW;
+    const lotThings = () => { const out = []; for (const v of NC) { if (A.S.moved[v.id]) continue; const b = A.BLD['v_' + v.id]; for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) { const o = A.objAt(x, y); if (o) out.push(v.id + ':' + o.t); } } return out; };
+    ok(NC.length === 8, 'eight newcomers wait for a home (' + NC.length + ')');
+    ok(A.RES().length === 8 && NC.every(v => !A.S.moved[v.id]), 'the island starts with eight neighbors');
+    ok(NC.every(v => A.lotState(A.BLD['v_' + v.id]) === 'sale'), 'every newcomer house starts as an empty lot');
+    { const t = lotThings(); ok(!t.length, 'nothing grows on an empty lot after a year of days ' + t.slice(0, 6).join(',')); }
+    // old save from before newcomers: junk on a lot is tidied into storage, a visitor shows up
+    { A.saveGame(true); const snap = JSON.parse(store['acorncove-save']);
+      for (const k of ['moved', 'moveIn', 'visitor', 'nextVisit', 'newNeighbor', 'lotsClear']) delete snap[k];
+      const b = A.BLD['v_' + NC[0].id];
+      snap.objs = snap.objs.filter(([k]) => !(k === b.y * MWv + b.x || k === (b.y + 1) * MWv + b.x));
+      snap.objs.push([b.y * MWv + b.x, { t: 'weed', x: b.x, y: b.y }], [(b.y + 1) * MWv + b.x, { t: 'item', id: 'wood', n: 2, x: b.x, y: b.y + 1 }]);
+      const st0 = (snap.storage || []).filter(e => e.id === 'wood').length;
+      store['acorncove-save'] = JSON.stringify(snap); A.S = null;
+      ok(A.loadGame(), 'an old save without newcomers loads');
+      ok(!A.objAt(b.x, b.y) && !A.objAt(b.x, b.y + 1), 'old save: weeds and dropped items are cleared off the lot');
+      ok(A.S.storage.filter(e => e.id === 'wood').length === st0 + 1, 'old save: a dropped item on a lot goes to storage');
+      ok(!!A.S.visitor && A.S.lotsClear === 1 && A.S.moveIn === null, 'old save: a visitor arrives right away');
+      await run(0.3); errCheck('old save migration');
+    }
+    // force a visitor on a fresh day
+    A.setRoom('out', 28.5 * TS, 34 * TS, 1);
+    A.S.visitor = null; A.S.moveIn = null; A.S.nextVisit = 0;
+    A.CLK.fixed = new Date(2026, 6, 1, 10, 0).getTime(); await run(0.3); await untilIdle(80); await run(0.3);
+    const vi = A.S.visitor;
+    ok(!!vi && A.visitorHere(), 'a newcomer visits the plaza (' + (vi && vi.id) + ')');
+    const vn = G.npcs.find(n => n.visitor);
+    ok(!!vn && vi && vn.v.id === vi.id, 'the visitor stands in the plaza');
+    ok(vi && A.S.vill[vi.id] && !A.RES().some(v => v.id === vi.id), 'the visitor is not a resident yet');
+    if (vi && vn) {
+      const r = vi.req, want = r.id || A.IT_IDS().find(id => A.IT[id].cat === r.cat);
+      for (let k = 5; k < A.S.inv.length; k++) if (A.S.inv[k] && !['net', 'rod', 'shovel', 'can'].includes(A.S.inv[k].id)) { A.S.inv[k] = null; if (A.S.inv.filter(x => !x).length > 3) break; }
+      A.giveItem(want, r.n || 1); const had = A.countItem(want);
+      p.x = vn.x; p.y = vn.y + 60; p.dir = 1; await step(); await press('Space'); await run(0.4);
+      let gave = false;
+      for (let i = 0; i < 60 && (G.ui.length || G.busy) && !A.S.moveIn; i++) { const tp = top(); const k = tp && tp.opts ? tp.opts.findIndex(o => /brought/.test(o)) : -1; if (k >= 0) { gave = true; tp.sel = k; } await press("Space"); await run(0.15); }
+      await untilIdle(120);
+      ok(gave, 'the visitor offers a "here, I brought" choice when you have ' + r.text);
+      ok(A.S.moveIn && A.S.moveIn.id === vi.id && vi.agreed, 'giving ' + r.text + ' convinces them to move in');
+      ok(A.countItem(want) === had - (r.n || 1), 'the gift leaves your pockets');
+      ok(A.lotState(A.BLD['v_' + vi.id]) === 'sold', 'their lot shows SOLD');
+      errCheck('visitor talk and gift');
+      // next morning: the house is up
+      const vid = vi.id, b = A.BLD['v_' + vid];
+      A.setObj(b.dx, b.dy + 1, { t: 'weed' });
+      A.CLK.forceWx = 'sun'; A.CLK.fixed = new Date(2026, 6, 2, 9, 0).getTime(); await run(0.3); await untilIdle(80); A.refreshNpcs(true); await run(0.3);
+      ok(!!A.S.moved[vid] && A.RES().length === 9, 'next day the newcomer has moved in (' + A.RES().length + ' neighbors)');
+      ok(A.lotState(b) === null, 'the lot became a house');
+      ok(!A.objAt(b.dx, b.dy + 1), 'the doorstep is cleared on move-in day');
+      ok(A.S.mail.some(m => m.from === NC.find(v => v.id === vid).name && m.att), 'the new neighbor sends a thank-you letter with a gift');
+      ok(G.npcs.some(n => n.v && n.v.id === vid && !n.visitor) || A.TM.hour < 7, 'the new neighbor walks around the island');
+      { const rd = A.roomDef('v_' + vid); ok(!!rd && rd.w > 0 && rd.items && rd.items.length > 3, 'their new house has a furnished room (' + (rd && rd.items && rd.items.length) + ' pieces)');
+        A.setRoom('v_' + vid); await run(0.4); ok(G.room === 'v_' + vid, 'you can stand inside their new house');
+        A.setRoom('out', (b.dx + 0.5) * TS, (b.dy + 1.6) * TS, 0); await run(0.4); }
+      { const vv = NC.find(v => v.id === vid); A.CLK.fixed = new Date(2026, 6, 2, 13, 0).getTime(); A.calcTime(); await run(0.2);
+        p.x = (b.dx + 0.5) * TS; p.y = (b.dy + 1.6) * TS; p.dir = 1; await step(); await hold('KeyW', 0.7); await run(0.8); await untilIdle(40);
+        ok(G.room === 'out' || G.room === 'v_' + vid, 'walking to their door either goes in or says they are out (' + G.room + ')');
+        if (G.room !== 'out') A.setRoom('out', (b.dx + 0.5) * TS, (b.dy + 1.6) * TS, 0); await run(0.3); } A.CLK.forceWx = null;
+      errCheck('move-in day');
+    }
+    // a couple of months: every newcomer eventually moves in, one at a time
+    { let dupe = false;
+      for (let d = 0; d < 60; d++) {
+        A.CLK.fixed = new Date(2026, 6, 3 + d, 11, 0).getTime(); A.calcTime(); A.newDayIfNeeded(); A.refreshNpcs(true);
+        const v = A.S.visitor;
+        if (v && A.S.moved[v.id]) dupe = true;
+        if (v && !v.agreed && d % 2 === 0) { v.agreed = true; A.S.moveIn = { id: v.id, day: A.S.day }; }
+        if (d % 10 === 0) await run(0.1);
+      }
+      await untilIdle(120);
+      ok(!dupe, 'no visitor is someone who already lives here');
+      ok(NC.every(v => A.S.moved[v.id]) && A.RES().length === 16, 'within two months all sixteen houses fill up (' + A.RES().length + ')');
+      ok(!A.S.visitor || !A.visitorHere(), 'no more visitors once every house is full');
+      { const lot = NC.filter(v => A.lotState(A.BLD['v_' + v.id])); ok(!lot.length, 'no empty lots left ' + lot.map(v => v.id).join(',')); }
+      await run(0.5); errCheck('a full street of neighbors');
+    }
+  }
+
   // ---------- save / load round trip ----------
   A.S.acorns = 12345; A.saveGame(true);
   const snap = JSON.parse(store['acorncove-save']);

@@ -287,10 +287,10 @@ function flowerSprite(sp, col, st) {
 
 // ---- buildings ----
 const BSPR = {};
-const WALLC = ['#f6ead2', '#ead6b6', '#dbe9f2', '#f2dee2', '#e2ecd4', '#f0e2c4', '#e6dcf0', '#f6e8d8'];
+const WALLC = ['#f6ead2', '#ead6b6', '#dbe9f2', '#f2dee2', '#e2ecd4', '#f0e2c4', '#e6dcf0', '#f6e8d8', '#f4e4cc', '#fff0d4', '#f6e0e4', '#e8dcc4', '#fbeef0', '#e4ecf4', '#eef0e2', '#e0eef0'];
 function bColors(b) {
   if (b.kind === 'home') return { wall: '#f8ecd4', roof: S && S.roof || '#5a86d0', trim: '#8a5a3a' };
-  if (b.kind === 'vhouse') { const v = VILL.find(v => v.id === b.vid); return { wall: WALLC[VILL.indexOf(v)], roof: v.roof, trim: shade(v.roof, -0.35) }; }
+  if (b.kind === 'vhouse') { const v = VILL.find(v => v.id === b.vid); return { wall: WALLC[VILL.indexOf(v) % WALLC.length], roof: v.roof, trim: shade(v.roof, -0.35) }; }
   return { wall: '#f0e4cc', roof: '#4f9a6a', trim: '#6a4a2e' };
 }
 function roofShape(x, y, w, h, col, snow, ridge) {
@@ -316,8 +316,10 @@ function drawWin(x, y, w, h, frame) {
 }
 function buildingSprite(b) {
   const lv = b.kind === 'home' ? (S ? S.houseLv : 0) : 0;
-  const key = b.id + lv + (PAL.snow ? 's' : '') + (S && S.roof || '');
+  const lot = lotState(b);
+  const key = b.id + lv + (PAL.snow ? 's' : '') + (S && S.roof || '') + (lot || '');
   if (BSPR[key]) return BSPR[key];
+  if (lot) return (BSPR[key] = lotSprite(b, lot));
   const pad = 60, top = 190, W2 = b.w * TS + pad * 2, H2 = b.h * TS + top + 20;
   const c = mkCanvas(W2, H2), save = ctx; ctx = c.getContext('2d'); ctx.translate(pad, top);
   const fw = b.w * TS, fh = b.h * TS, col = bColors(b), snow = PAL.snow, win = [];
@@ -386,6 +388,50 @@ function buildingSprite(b) {
   }
   ctx = save;
   return (BSPR[key] = { c, ox: pad, oy: top, win });
+}
+// an empty lot waiting for a newcomer: fenced dirt, a sign, and (once sold) building supplies
+function lotSprite(b, lot) {
+  const pad = 60, top = 190, fw = b.w * TS, fh = b.h * TS, W2 = fw + pad * 2, H2 = fh + top + 20;
+  const c = mkCanvas(W2, H2), save = ctx; ctx = c.getContext('2d'); ctx.translate(pad, top);
+  const R = rng(hashStr(b.id)), snow = PAL.snow;
+  // dirt patch
+  ctx.fillStyle = 'rgba(40,40,20,0.18)'; ell(fw / 2, fh - 8, fw / 2 + 18, 26); ctx.fill();
+  ctx.fillStyle = OUT; rr(-4, 30, fw + 8, fh - 34, 30); ctx.fill();
+  ctx.fillStyle = snow ? '#e8eef4' : '#c89a64'; rr(0, 34, fw, fh - 42, 26); ctx.fill();
+  ctx.fillStyle = snow ? '#d4dee8' : '#b8865a';
+  for (let i = 0; i < 26; i++) { ell(20 + R() * (fw - 40), 60 + R() * (fh - 90), 6 + R() * 8, 3 + R() * 3); ctx.fill(); }
+  if (!snow) { ctx.fillStyle = '#d8ae78'; for (let i = 0; i < 14; i++) { circ(20 + R() * (fw - 40), 60 + R() * (fh - 90), 3 + R() * 3); ctx.fill(); } }
+  // little tufts of grass at the edges
+  ctx.fillStyle = snow ? '#f6f9fc' : '#6fb24a';
+  for (let i = 0; i < 9; i++) { const x = 10 + R() * (fw - 20), y = R() < 0.5 ? 44 + R() * 10 : fh - 20 - R() * 10; poly([x - 7, y, x - 2, y - 14, x + 1, y, x + 4, y - 12, x + 8, y]); ctx.fill(); }
+  // rope fence on stakes
+  const posts = [[8, 46], [fw / 2, 40], [fw - 8, 46], [fw - 4, fh / 2 + 10], [fw - 8, fh - 18], [8, fh - 18], [4, fh / 2 + 10]];
+  ctx.strokeStyle = '#f2e2b8'; ctx.lineWidth = 4; ctx.beginPath();
+  posts.forEach(([x, y], i) => { const yy = y - 26; if (i) ctx.lineTo(x, yy); else ctx.moveTo(x, yy); }); ctx.closePath(); ctx.stroke();
+  for (const [x, y] of posts) { ctx.fillStyle = OUT; rr(x - 7, y - 40, 14, 46, 5); ctx.fill(); ctx.fillStyle = '#a8743e'; rr(x - 4, y - 37, 8, 40, 3); ctx.fill(); ctx.fillStyle = '#d0a06a'; rr(x - 4, y - 37, 8, 8, 3); ctx.fill(); }
+  if (lot === 'sold') {
+    // lumber pile + crates, ready for the house tonight
+    ctx.save(); ctx.translate(fw * 0.28, fh * 0.62);
+    for (let i = 0; i < 4; i++) { const y = -i * 14; ctx.fillStyle = OUT; rr(-62, y - 4, 124, 18, 6); ctx.fill(); ctx.fillStyle = i % 2 ? '#e8b878' : '#d8a060'; rr(-58, y, 116, 11, 4); ctx.fill(); ctx.fillStyle = '#b07840'; circ(-52, y + 5, 3); ctx.fill(); circ(52, y + 5, 3); ctx.fill(); }
+    ctx.restore();
+    ctx.save(); ctx.translate(fw * 0.72, fh * 0.6);
+    for (const [x, y, sz] of [[-26, 0, 50], [26, 4, 44], [0, -42, 42]]) { ctx.fillStyle = OUT; rr(x - sz / 2 - 4, y - sz / 2 - 4, sz + 8, sz + 8, 6); ctx.fill(); ctx.fillStyle = '#d8a868'; rr(x - sz / 2, y - sz / 2, sz, sz, 4); ctx.fill(); ctx.strokeStyle = '#a87840'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - sz / 2 + 4, y - sz / 2 + 4); ctx.lineTo(x + sz / 2 - 4, y + sz / 2 - 4); ctx.moveTo(x + sz / 2 - 4, y - sz / 2 + 4); ctx.lineTo(x - sz / 2 + 4, y + sz / 2 - 4); ctx.stroke(); }
+    ctx.restore();
+  } else {
+    ctx.fillStyle = 'rgba(255,255,255,0.35)'; for (let i = 0; i < 3; i++) { ctx.fillRect(fw * 0.25 + i * 50, fh * 0.55 + (i % 2) * 20, 30, 4); }
+  }
+  // the sign
+  const sx = fw / 2, sy = fh - 64;
+  ctx.fillStyle = OUT; rr(sx - 8, sy - 70, 16, 82, 5); ctx.fill(); ctx.fillStyle = '#9a6a3a'; rr(sx - 5, sy - 68, 10, 78, 3); ctx.fill();
+  ctx.save(); ctx.translate(sx, sy - 104); ctx.rotate(-0.04);
+  ctx.fillStyle = OUT; rr(-96, -38, 192, 80, 14); ctx.fill();
+  ctx.fillStyle = lot === 'sold' ? '#ff6a7a' : '#fff6de'; rr(-91, -33, 182, 70, 11); ctx.fill();
+  if (lot === 'sold') { text('SOLD!', 0, -4, 44, '#fff', 'center', 900, OUT, 6); text('moving in soon', 0, 26, 20, '#fff', 'center', 800); }
+  else { text('Lot for sale', 0, -10, 28, '#7a4a2a', 'center', 900); text('new neighbor wanted', 0, 18, 19, '#9a7a5a', 'center', 700); }
+  if (snow) { ctx.fillStyle = '#fff'; rr(-92, -40, 184, 12, 6); ctx.fill(); }
+  ctx.restore();
+  ctx = save;
+  return { c, ox: pad, oy: top, win: [] };
 }
 function invalidateSprites() { for (const k in BSPR) delete BSPR[k]; for (const k in TREE_SPR) delete TREE_SPR[k]; for (const k in FLOWER_SPR) delete FLOWER_SPR[k]; }
 function drawAcorn(x, y, s) {

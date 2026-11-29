@@ -110,10 +110,10 @@ function padMap() {
       ctx.lineWidth = 6; ctx.strokeStyle = EDGE; rr(mx, my, mw, mh, 26); ctx.stroke();
       for (const b of BUILD) {
         const bx = mx + (b.x + b.w / 2) * sc, by = my + (b.y + b.h / 2) * sc;
-        const col = b.kind === 'vhouse' ? '#ff9ab0' : b.kind === 'home' ? '#ffd040' : '#ffffff';
+        const lot = lotState(b), col = lot ? '#d8b88a' : b.kind === 'vhouse' ? '#ff9ab0' : b.kind === 'home' ? '#ffd040' : '#ffffff';
         ctx.fillStyle = 'rgba(0,0,0,0.25)'; rr(bx - 15, by - 11, 32, 28, 6); ctx.fill();
         ctx.fillStyle = col; rr(bx - 16, by - 14, 32, 28, 6); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = OUT; ctx.stroke();
-        const lab = b.kind === 'vhouse' ? VILL.find(v => v.id === b.vid).name : b.kind === 'home' ? 'Home' : b.name;
+        const lab = lot ? (lot === 'sold' ? 'Sold!' : 'Empty lot') : b.kind === 'vhouse' ? VILL.find(v => v.id === b.vid).name : b.kind === 'home' ? 'Home' : b.name;
         text(lab, bx, by + 34, b.kind === 'vhouse' ? 22 : 26, '#fff', 'center', 900, OUT, 6);
       }
       // player
@@ -199,7 +199,7 @@ async function padRecipes() {
 
 // ---- neighbors ----
 async function padFriends() {
-  const rows = VILL.map(v => {
+  const rows = RES().map(v => {
     const vs = S.vill[v.id], h = hearts(v.id);
     return {
       label: vs.met ? v.name : '???', sub: vs.met ? cap(v.sp) + '  ·  birthday ' + MON3[v.bday[0] - 1] + ' ' + v.bday[1] : 'Haven\'t met yet',

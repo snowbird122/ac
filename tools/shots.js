@@ -18,11 +18,12 @@ const driver = `
     plaza: [2026, 6, 15, 10, 30], beach: [2026, 7, 8, 13], autumn: [2026, 10, 24, 17, 15], winter: [2026, 1, 15, 19, 30],
     rain: [2026, 6, 16, 14], spring: [2026, 4, 5, 11], fireworks: [2026, 8, 2, 20, 40], lights: [2026, 12, 18, 18, 30],
     store: [2026, 6, 15, 10], museum: [2026, 6, 15, 10], home: [2026, 6, 15, 10], pad: [2026, 6, 15, 10],
-    talk: [2026, 6, 15, 10, 30], pockets: [2026, 6, 15, 10], log: [2026, 6, 15, 10], intro: [2026, 6, 15, 9]
+    talk: [2026, 6, 15, 10, 30], visitor: [2026, 6, 15, 10, 30], visitorask: [2026, 6, 15, 10, 30], lot: [2026, 6, 15, 16, 30], newnbrs: [2026, 6, 15, 11], newtalk: [2026, 6, 15, 11], pockets: [2026, 6, 15, 10], log: [2026, 6, 15, 10], intro: [2026, 6, 15, 9]
   }[s] || [2026, 6, 15, 10];
   at.apply(null, SC);
   if (s === 'winter') A.CLK.forceWx = 'rain';
   if (s === 'rain') A.CLK.forceWx = 'rain';
+  if (/^(newnbrs|newtalk|lot|visitor|visitorask)$/.test(s)) A.CLK.forceWx = 'sun';
   if (s === 'title' || s === 'titlenight') return;
   if (s === 'creator') { setTimeout(function () { A.creator(); }, 300); return; }
   setTimeout(function () {
@@ -44,6 +45,24 @@ const driver = `
     if (s === 'pad') setTimeout(function () { A.openPad(); }, 400);
     if (s === 'pockets') setTimeout(function () { A.openPockets(); }, 400);
     if (s === 'log') { A.S.caught.dace = 1; A.S.caught.carp = 2; A.S.caught.koi = 1; setTimeout(function () { A.padLoop(); setTimeout(function () { G.ui[G.ui.length - 1].sel = 1; key('Space'); }, 500); }, 400); }
+    var NCIDS = ['fennel', 'waffle', 'parsnip', 'tansy', 'fern', 'percival', 'wattle', 'puddle'];
+    function nearest(f) { return G.npcs.filter(f).sort(function (a, b) { return Math.hypot(a.x - G.p.x, a.y - G.p.y) - Math.hypot(b.x - G.p.x, b.y - G.p.y); })[0]; }
+    if (s === 'visitor' || s === 'visitorask') {
+      A.S.visitor = { id: s === 'visitor' ? 'fennel' : 'fern', day: A.TM.dayKey, req: { cat: 'fruit', n: 1, text: 'a piece of fruit', kind: 'fruit', done: false }, agreed: false, talked: false };
+      A.refreshNpcs(true);
+      setTimeout(function () {
+        var n = nearest(function (n) { return n.visitor; });
+        if (n) { place(n.x / A.TS, n.y / A.TS + 0.85, 1); A.talkTo(n); }
+        if (s === 'visitorask') { var k = 0, iv2 = setInterval(function () { var t = G.ui[G.ui.length - 1]; if (t && t.opts) { clearInterval(iv2); return; } key('Space'); if (++k > 30) clearInterval(iv2); }, 260); }
+      }, 600);
+    }
+    if (s === 'lot') { A.S.moveIn = { id: 'tansy', day: A.TM.dayKey }; place(42, 31.2, 1); }
+    if (s === 'newnbrs' || s === 'newtalk') {
+      NCIDS.forEach(function (id) { A.S.moved[id] = A.TM.dayKey; A.S.vill[id].met = true; });
+      A.refreshNpcs(true); place(29, 30.6, 0);
+      G.npcs.forEach(function (n, i) { if (n.v && NCIDS.indexOf(n.v.id) >= 0) { var j = NCIDS.indexOf(n.v.id); n.x = (24.6 + (j % 4) * 2.7 + (j >= 4 ? 1.3 : 0)) * A.TS; n.y = (33.4 + Math.floor(j / 4) * 2.4) * A.TS; n.tx = null; n.still = true; n.dir = 0; } });
+      if (s === 'newtalk') setTimeout(function () { var n = nearest(function (n) { return n.v && n.v.id === 'parsnip'; }); if (n) { n.tx = null; place(n.x / A.TS, n.y / A.TS + 0.85, 1); A.talkTo(n); } }, 600);
+    }
     if (s === 'talk') setTimeout(function () {
       var n = G.npcs.filter(function (n) { return n.v; }).sort(function (a, b) { return Math.hypot(a.x - G.p.x, a.y - G.p.y) - Math.hypot(b.x - G.p.x, b.y - G.p.y); })[0];
       if (n) { n.tx = null; place(n.x / A.TS, n.y / A.TS + 0.85, 1); A.talkTo(n); }

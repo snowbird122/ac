@@ -866,6 +866,15 @@ const VILL = [
   { id: 'rococo', name: 'Rococo', sp: 'bird', pers: 'fancy', cp: 'darling', fur: '#6ec6ff', fur2: '#ffb347', shirt: '#ff8fd8', shirt2: '#e060b0', bday: [1, 19], pitch: 610, likes: ['shell', 'furn'], home: { wall: 'wlav', floor: 'fcheck', items: ['modernbed', 'modernsofa', 'easel', 'globe', 'plantbig', 'whitedresser', 'rugcircle'] }, roof: '#e060b0', hobby: 'fashion' },
   { id: 'mossy', name: 'Mossy', sp: 'mouse', pers: 'dreamy', cp: 'squeakly', fur: '#bab2aa', fur2: '#ffb0b8', shirt: '#88c070', shirt2: '#5a9a48', bday: [9, 3], pitch: 650, likes: ['mush', 'fossil'], home: { wall: 'wforest', floor: 'fmoss', items: ['logbed', 'mushlamp', 'telescope', 'bookstack', 'bonsai', 'logstool', 'leafpile'] }, roof: '#5a9a48', hobby: 'stars' },
   { id: 'ziggy', name: 'Ziggy', sp: 'goat', pers: 'bold', cp: 'yo-yo', fur: '#ece2c8', fur2: '#a08060', shirt: '#3a3a44', shirt2: '#ffd040', bday: [6, 11], pitch: 230, likes: ['bug', 'furn'], home: { wall: 'wbrick', floor: 'fstone', items: ['modernbed', 'arcade', 'guitar', 'recordplayer', 'moderntv', 'beanbag', 'rugblue'] }, roof: '#3a3a44', hobby: 'music' },
+  // newcomers: they visit the plaza first, and move in once you help them
+  { id: 'fennel', nc: 1, name: 'Fennel', sp: 'fox', pers: 'bold', cp: 'snap-snap', fur: '#f08a3a', fur2: '#fff4e4', shirt: '#2f8f8a', shirt2: '#ffffff', bday: [11, 4], pitch: 300, likes: ['bug', 'top'], home: { wall: 'wharvest', floor: 'fparquet', items: ['modernbed', 'guitar', 'globe', 'lantern', 'woodbox', 'cabinchair', 'rugred'] }, roof: '#d8602a', hobby: 'exploring', hello: 'Heh, hey there! Name\'s Fennel. I\'ve seen a lot of islands, but this one? This one\'s got something, {cp}.' },
+  { id: 'waffle', nc: 1, name: 'Waffle', sp: 'dog', pers: 'sunny', cp: 'arf-arf', fur: '#ecc890', fur2: '#a8743e', shirt: '#ff6b6b', shirt2: '#ffffff', bday: [4, 22], pitch: 480, likes: ['fruit', 'top'], home: { wall: 'wlemon', floor: 'fwood', items: ['whitebed', 'kitchen', 'fridge', 'whitetable', 'whitechair', 'potplant', 'rugcircle'] }, roof: '#e85a4a', hobby: 'cooking', hello: 'Hi! Hi hi! I\'m Waffle! Is this Acorn Cove? It smells like fresh air and pancakes here, {cp}!' },
+  { id: 'parsnip', nc: 1, name: 'Parsnip', sp: 'pig', pers: 'sleepy', cp: 'oinkly', fur: '#ffc8d0', fur2: '#ff9aa8', shirt: '#7ab8e8', shirt2: '#ffffff', bday: [2, 9], pitch: 260, likes: ['fruit', 'mush'], home: { wall: 'wplaid', floor: 'fcarpet', items: ['cabinbed', 'kitchen', 'cabinsofa', 'teddy', 'cushion', 'fridge', 'rugblue'] }, roof: '#9a7ad0', hobby: 'cooking', hello: 'Oh... hello. I\'m Parsnip. I was looking for a quiet place for a snack and a nap. This might be it, {cp}...' },
+  { id: 'tansy', nc: 1, name: 'Tansy', sp: 'squirrel', pers: 'sporty', cp: 'zip-zip', fur: '#c87a3e', fur2: '#f4dcb8', shirt: '#58b858', shirt2: '#ffffff', bday: [8, 17], pitch: 590, likes: ['fruit', 'bug'], home: { wall: 'wforest', floor: 'fleaves', items: ['logbed', 'logtable', 'logchair', 'logshelf', 'acornpot', 'drum', 'leafrug'] }, roof: '#4a9a4a', hobby: 'fitness', hello: 'Whoa, hi! I\'m Tansy! I just ran here from the dock. Twice. Look at all these trees to climb, {cp}!' },
+  { id: 'fern', nc: 1, name: 'Fern', sp: 'deer', pers: 'sweet', cp: 'dearie', fur: '#c89460', fur2: '#fff0dc', shirt: '#ffb0c8', shirt2: '#ffffff', bday: [5, 8], pitch: 500, likes: ['flower', 'shell'], home: { wall: 'wflower', floor: 'fgrass', items: ['whitebed', 'deskwood', 'bookstack', 'flowervase', 'sunflowerpot', 'rockchair', 'rugcircle'] }, roof: '#e8a0b8', hobby: 'reading', hello: 'Oh, hello! I\'m Fern. I\'m visiting for the day. Everyone here seems so kind, {cp}.' },
+  { id: 'percival', nc: 1, name: 'Percival', sp: 'penguin', pers: 'fancy', cp: 'indeed', fur: '#3a4a66', fur2: '#ffffff', shirt: '#d8304a', shirt2: '#ffd040', bday: [1, 30], pitch: 350, likes: ['fish', 'furn'], home: { wall: 'wsnow', floor: 'fblue', items: ['modernbed', 'grandclock', 'cabinshelf', 'piano', 'icelamp', 'globe', 'snowflakerug'] }, roof: '#3a5aa0', hobby: 'reading', hello: 'Good day! Percival, at your service. I am touring the finest islands, and this one is rather charming, {cp}.' },
+  { id: 'wattle', nc: 1, name: 'Wattle', sp: 'koala', pers: 'dreamy', cp: 'mmhmm', fur: '#a8a8b4', fur2: '#f4f0f4', shirt: '#f8d878', shirt2: '#e8b040', bday: [10, 21], pitch: 300, likes: ['fruit', 'fossil'], home: { wall: 'wstar', floor: 'fcloud', items: ['logbed', 'starlamp', 'telescope', 'bonsai', 'plantbig', 'beanbag', 'rugblue'] }, roof: '#7a9a7a', hobby: 'stars', hello: 'Oh... hi. I\'m Wattle. I followed a cloud shaped like a boat, and it brought me here, {cp}.' },
+  { id: 'puddle', nc: 1, name: 'Puddle', sp: 'duck', pers: 'grumpy', cp: 'quack-ack', fur: '#fff8e8', fur2: '#ffd860', shirt: '#4a8ad0', shirt2: '#ffffff', bday: [6, 26], pitch: 420, likes: ['fish', 'shell'], home: { wall: 'wwave', floor: 'fsand', items: ['shellbed', 'shelltable', 'fishtank', 'barrel', 'shelllamp', 'rockchair', 'rugblue'] }, roof: '#3a8aa0', hobby: 'fishing', hello: 'Hmph. Puddle. I\'m only here for the fishing. ...It\'s good fishing, I\'ll give you that, {cp}.' },
 ];
 const STAFF = {
   juniper: { name: 'Juniper', sp: 'capybara', fur: '#b8844e', fur2: '#8a5a30', shirt: '#3f8f6f', shirt2: '#ffffff', pitch: 400 },
@@ -1001,10 +1010,37 @@ const BUILD = [
   { id: 'museum', kind: 'museum', x: 56, y: 8, w: 7, h: 5, name: 'Acorn Cove Museum' },
   { id: 'home', kind: 'home', x: 15, y: 33, w: 3, h: 3, name: 'Your house' },
 ];
-const VHOUSE = { pippa: [7, 25], barnaby: [55, 29], tofu: [21, 44], juno: [63, 21], clover: [9, 41], rococo: [35, 39], mossy: [67, 11], ziggy: [59, 44] };
+const VHOUSE = { pippa: [7, 25], barnaby: [55, 29], tofu: [21, 44], juno: [63, 21], clover: [9, 41], rococo: [35, 39], mossy: [67, 11], ziggy: [59, 44],
+  // lots for newcomers (stay empty until someone moves in)
+  fennel: [13, 8], waffle: [38, 9], parsnip: [17, 26], tansy: [42, 26], fern: [65, 30], percival: [6, 33], wattle: [55, 37], puddle: [70, 17] };
 for (const v of VILL) { const [x, y] = VHOUSE[v.id]; BUILD.push({ id: 'v_' + v.id, kind: 'vhouse', vid: v.id, x, y, w: 3, h: 3, name: v.name + '\'s house' }); }
 for (const b of BUILD) { b.dx = b.x + (b.w >> 1); b.dy = b.y + b.h - 1; }
 const BLD = {}; for (const b of BUILD) BLD[b.id] = b;
+// trees and rocks never start right beside a house, so they can't hide its front
+const NEARB = new Uint8Array(MW * MH); for (const b of BUILD) for (let y = b.y - 1; y <= b.y + b.h + 2; y++) for (let x = b.x - 1; x <= b.x + b.w; x++) if (x >= 0 && y >= 0 && x < MW && y < MH) NEARB[y * MW + x] = 1;
+// residents: the first eight plus any newcomer who has moved in
+function isResident(v) { return !v.nc || !!(S && S.moved && S.moved[v.id]); }
+function RES() { return VILL.filter(isResident); }
+function NEWCOMERS() { return VILL.filter(v => v.nc); }
+// an empty lot (null when someone lives there): 'sold' once a newcomer has agreed to move in
+function lotState(b) {
+  if (b.kind !== 'vhouse') return null;
+  const v = VILL.find(x => x.id === b.vid);
+  if (isResident(v)) return null;
+  return S && S.moveIn && S.moveIn.id === v.id ? 'sold' : 'sale';
+}
+// clear anything that grew on a newcomer's lot in an older save (never the island's fixed props)
+const FIXED_OBJ = { board: 1, bench: 1, lamp: 1, mailbox: 1, oak: 1, sellbox: 1, sign: 1 };
+function clearLots(list) {
+  for (const v of list || NEWCOMERS()) {
+    const b = BLD['v_' + v.id];
+    for (let y = b.y - 1; y <= b.y + b.h + 2; y++) for (let x = b.x - 1; x <= b.x + b.w; x++) {
+      const o = objAt(x, y); if (!o || FIXED_OBJ[o.t]) continue;
+      if (o.t === 'furn' || (o.t === 'item' && !o.beach)) S.storage.push({ id: o.id, n: o.n || 1 });
+      OBJ.delete(y * MW + x); markDirty(x, y);
+    }
+  }
+}
 // static props (block one tile each)
 const PROPS = [
   { t: 'board', x: 25, y: 28 }, { t: 'lamp', x: 24, y: 27 }, { t: 'lamp', x: 32, y: 27 }, { t: 'lamp', x: 24, y: 35 }, { t: 'lamp', x: 32, y: 35 },
@@ -1078,7 +1114,7 @@ function genObjects(seed) {
   const R = rng(seed);
   const native = pick(['apple', 'orange', 'pear', 'peach', 'cherry'], R);
   S.native = native;
-  const okTree = (x, y) => freeGround(x, y) && !nearType(x, y, 1, t => t !== T_GRASS) && !nearType(x, y, 1, (t, xx, yy) => { const o = objAt(xx, yy); return o && o.t === 'tree'; }) && !PROPAT[y * MW + x];
+  const okTree = (x, y) => freeGround(x, y) && !nearType(x, y, 1, t => t !== T_GRASS) && !nearType(x, y, 1, (t, xx, yy) => { const o = objAt(xx, yy); return o && o.t === 'tree'; }) && !PROPAT[y * MW + x] && !NEARB[y * MW + x];
   const place = (n, x0, y0, x1, y1, mk, test) => { let c = 0; for (let i = 0; i < n * 40 && c < n; i++) { const x = Math.floor(lerp(x0, x1, R())), y = Math.floor(lerp(y0, y1, R())); if ((test || okTree)(x, y)) { setObj(x, y, mk(x, y)); c++; } } };
   const tree = (kind, fr) => () => ({ t: 'tree', kind, fr: fr || null, fruit: fr ? 3 : 0, st: 4, wood: 0, shook: 0 });
   place(10, 9, 26, 40, 48, tree('fruit', native));
@@ -1241,8 +1277,10 @@ function dailySpawns(first) {
     wren: shuffle(FURN.filter(f => f.src === 'wren').map(f => f.id), R).slice(0, 2).concat(pick(FURN.filter(f => f.src === 'shop' && f.price >= 4000), R).id),
     sold: {},
   };
+  // newcomers: yesterday's agreement becomes a house; a new visitor may come
+  newcomerDay(R, first);
   // villager requests + daily cove tasks
-  const vs = shuffle(VILL.map(v => v.id), R);
+  const vs = shuffle(RES().map(v => v.id), R);
   S.req = {};
   for (let i = 0; i < 2; i++) S.req[vs[i]] = makeRequest(vs[i], R);
   S.tasks = makeTasks(R);
@@ -1250,6 +1288,34 @@ function dailySpawns(first) {
   S.daily = { balloons: 0, rockHits: {}, moneyDug: false, wren: {} };
   queueMail(R, first);
   S.morningCard = !first;
+}
+// ---- newcomers ----
+const VISIT_REQ = [
+  { cat: 'fruit', n: 1, text: 'a piece of fruit', kind: 'fruit' }, { cat: 'flower', n: 1, text: 'a flower', kind: 'flower' }, { cat: 'fish', n: 1, text: 'a fish', kind: 'fish' },
+  { cat: 'bug', n: 1, text: 'a bug', kind: 'bug' }, { cat: 'shell', n: 1, text: 'a seashell', kind: 'shell' }, { id: 'wood', n: 3, text: '3 pieces of wood', kind: 'wood' },
+];
+function visitorHere() { const vi = S && S.visitor; return !!vi && vi.day === TM.dayKey && TM.hour >= 7 && TM.hour < 21 && !S.moved[vi.id]; }
+function startVisitor(R, day) {
+  const pool = NEWCOMERS().filter(v => !S.moved[v.id] && !(S.moveIn && S.moveIn.id === v.id));
+  if (!pool.length) return false;
+  // newcomers you have never met come first, then anyone who left without moving in
+  const fresh = pool.filter(v => !S.vill[v.id].met);
+  const v = pick(fresh.length ? fresh : pool, R);
+  S.visitor = { id: v.id, day: day || TM.dayKey, req: { ...pick(VISIT_REQ, R), done: false }, agreed: false, talked: false };
+  return true;
+}
+function newcomerDay(R, first) {
+  if (S.moveIn && S.moveIn.day !== TM.dayKey) {
+    const v = VILL.find(x => x.id === S.moveIn.id);
+    S.moved[v.id] = TM.dayKey; S.moveIn = null; S.newNeighbor = v.id; clearLots([v]);
+    addMail('Juniper', 'Wonderful news, ' + S.name + '! ' + v.name + ' the ' + v.sp + ' moved into their new house last night. Do go and say hello!');
+    addMail(v.name, fillT('Hi, {p}! I\'m all moved in! Thanks for helping me find my new home. Come visit any time, {cp}!', { cp: v.cp }), { id: pick(FURN.filter(f => f.src === 'shop' && f.price < 3000), R).id, n: 1 });
+    invalidateSprites();
+  } else S.newNeighbor = null;
+  if (S.visitor && S.visitor.day !== TM.dayKey) S.visitor = null;
+  if (first) { S.nextVisit = (S.stats.days || 1) + 1; return; }
+  if (S.nextVisit == null) S.nextVisit = S.stats.days;
+  if (!S.visitor && !S.moveIn && S.stats.days >= S.nextVisit && startVisitor(R)) S.nextVisit = S.stats.days + 2 + Math.floor(R() * 2);
 }
 function pickTree(R, f) { const ts = [...OBJ.values()].filter(o => o.t === 'tree' && o.st === 4 && (!f || f(o))); return ts.length ? pick(ts, R) : null; }
 function makeRequest(vid, R) {
@@ -1286,7 +1352,7 @@ function fillT(s, extra) { return s.replace(/\{p\}/g, S.name).replace(/\{cp\}/g,
 function queueMail(R, first) {
   if (first) { addMail('Mom', fillT('Dear {p}, I\'m so proud of you for moving to Acorn Cove! I tucked a little gift in with this letter. Make lots of friends! Love, Mom'), { id: 'cherrylamp', n: 1 }); return; }
   if (R() < 0.3) addMail('Mom', fillT(pick(MOM_LETTERS, R)), R() < 0.6 ? { id: pick(['medicine', 'apple', 'popper', 'cushion', 'flowervase', 'lantern', 'sweatercream', 'beanie'], R), n: 1 } : null);
-  for (const v of VILL) {
+  for (const v of RES()) {
     const vs = S.vill[v.id];
     if (vs && vs.fr >= 20 && R() < 0.12) addMail(v.name, fillT(pick(VLETTERS, R), { cp: v.cp }), { id: pick(FURN.filter(f => f.src === 'shop' && f.price < 3000), R).id, n: 1 });
     if (vs && vs.thank) { addMail(v.name, fillT('Thanks for the gift yesterday, {p}! I put it somewhere special. Here\'s something back! {cp}!', { cp: v.cp }), { id: pick(TOPS.concat(HATS), R).id, n: 1 }); vs.thank = false; }
@@ -1295,7 +1361,7 @@ function queueMail(R, first) {
   if (ev === 'harvest' && !S.mailFlags.harvest) { S.mailFlags.harvest = 1; addMail('Juniper', 'Hello, everyone! The Harvest Festival is here! Hazel the chef is cooking a feast in the plaza from 9 AM to 9 PM. Pumpkins are popping up all over the island. Come help her cook!'); }
   if (ev === 'lights' && !S.mailFlags.lights) { S.mailFlags.lights = 1; addMail('Juniper', 'Winter Lights season has begun! The island is twinkling every night this month. On December 24 and 25, look out for presents!'); }
   if (ev === 'bloom' && !S.mailFlags.bloom) { S.mailFlags.bloom = 1; addMail('Juniper', 'Bloom Week is here! The cherry trees are in full flower, and petals are drifting on the breeze. Catch some with your net for blossom crafts!'); }
-  if (TM.dmonth === S.bday[0] && TM.ddate === S.bday[1]) for (const v of VILL) addMail(v.name, fillT('HAPPY BIRTHDAY, {p}!! I hope today is as wonderful as you are! {cp}!', { cp: v.cp }), { id: pick(FURN.filter(f => f.src === 'shop'), R).id, n: 1 });
+  if (TM.dmonth === S.bday[0] && TM.ddate === S.bday[1]) for (const v of RES()) addMail(v.name, fillT('HAPPY BIRTHDAY, {p}!! I hope today is as wonderful as you are! {cp}!', { cp: v.cp }), { id: pick(FURN.filter(f => f.src === 'shop'), R).id, n: 1 });
   if (TM.dmonth === 12 && (TM.ddate === 24 || TM.ddate === 25) && !S.mailFlags['xmas' + TM.ddate]) { S.mailFlags['xmas' + TM.ddate] = 1; addMail('The Winter Lights', 'A little present, left by the lights. Happy holidays!', { id: TM.ddate === 24 ? 'giftpile' : 'wintertree', n: 1 }); }
 }
 
@@ -1589,10 +1655,10 @@ function flowerSprite(sp, col, st) {
 
 // ---- buildings ----
 const BSPR = {};
-const WALLC = ['#f6ead2', '#ead6b6', '#dbe9f2', '#f2dee2', '#e2ecd4', '#f0e2c4', '#e6dcf0', '#f6e8d8'];
+const WALLC = ['#f6ead2', '#ead6b6', '#dbe9f2', '#f2dee2', '#e2ecd4', '#f0e2c4', '#e6dcf0', '#f6e8d8', '#f4e4cc', '#fff0d4', '#f6e0e4', '#e8dcc4', '#fbeef0', '#e4ecf4', '#eef0e2', '#e0eef0'];
 function bColors(b) {
   if (b.kind === 'home') return { wall: '#f8ecd4', roof: S && S.roof || '#5a86d0', trim: '#8a5a3a' };
-  if (b.kind === 'vhouse') { const v = VILL.find(v => v.id === b.vid); return { wall: WALLC[VILL.indexOf(v)], roof: v.roof, trim: shade(v.roof, -0.35) }; }
+  if (b.kind === 'vhouse') { const v = VILL.find(v => v.id === b.vid); return { wall: WALLC[VILL.indexOf(v) % WALLC.length], roof: v.roof, trim: shade(v.roof, -0.35) }; }
   return { wall: '#f0e4cc', roof: '#4f9a6a', trim: '#6a4a2e' };
 }
 function roofShape(x, y, w, h, col, snow, ridge) {
@@ -1618,8 +1684,10 @@ function drawWin(x, y, w, h, frame) {
 }
 function buildingSprite(b) {
   const lv = b.kind === 'home' ? (S ? S.houseLv : 0) : 0;
-  const key = b.id + lv + (PAL.snow ? 's' : '') + (S && S.roof || '');
+  const lot = lotState(b);
+  const key = b.id + lv + (PAL.snow ? 's' : '') + (S && S.roof || '') + (lot || '');
   if (BSPR[key]) return BSPR[key];
+  if (lot) return (BSPR[key] = lotSprite(b, lot));
   const pad = 60, top = 190, W2 = b.w * TS + pad * 2, H2 = b.h * TS + top + 20;
   const c = mkCanvas(W2, H2), save = ctx; ctx = c.getContext('2d'); ctx.translate(pad, top);
   const fw = b.w * TS, fh = b.h * TS, col = bColors(b), snow = PAL.snow, win = [];
@@ -1688,6 +1756,50 @@ function buildingSprite(b) {
   }
   ctx = save;
   return (BSPR[key] = { c, ox: pad, oy: top, win });
+}
+// an empty lot waiting for a newcomer: fenced dirt, a sign, and (once sold) building supplies
+function lotSprite(b, lot) {
+  const pad = 60, top = 190, fw = b.w * TS, fh = b.h * TS, W2 = fw + pad * 2, H2 = fh + top + 20;
+  const c = mkCanvas(W2, H2), save = ctx; ctx = c.getContext('2d'); ctx.translate(pad, top);
+  const R = rng(hashStr(b.id)), snow = PAL.snow;
+  // dirt patch
+  ctx.fillStyle = 'rgba(40,40,20,0.18)'; ell(fw / 2, fh - 8, fw / 2 + 18, 26); ctx.fill();
+  ctx.fillStyle = OUT; rr(-4, 30, fw + 8, fh - 34, 30); ctx.fill();
+  ctx.fillStyle = snow ? '#e8eef4' : '#c89a64'; rr(0, 34, fw, fh - 42, 26); ctx.fill();
+  ctx.fillStyle = snow ? '#d4dee8' : '#b8865a';
+  for (let i = 0; i < 26; i++) { ell(20 + R() * (fw - 40), 60 + R() * (fh - 90), 6 + R() * 8, 3 + R() * 3); ctx.fill(); }
+  if (!snow) { ctx.fillStyle = '#d8ae78'; for (let i = 0; i < 14; i++) { circ(20 + R() * (fw - 40), 60 + R() * (fh - 90), 3 + R() * 3); ctx.fill(); } }
+  // little tufts of grass at the edges
+  ctx.fillStyle = snow ? '#f6f9fc' : '#6fb24a';
+  for (let i = 0; i < 9; i++) { const x = 10 + R() * (fw - 20), y = R() < 0.5 ? 44 + R() * 10 : fh - 20 - R() * 10; poly([x - 7, y, x - 2, y - 14, x + 1, y, x + 4, y - 12, x + 8, y]); ctx.fill(); }
+  // rope fence on stakes
+  const posts = [[8, 46], [fw / 2, 40], [fw - 8, 46], [fw - 4, fh / 2 + 10], [fw - 8, fh - 18], [8, fh - 18], [4, fh / 2 + 10]];
+  ctx.strokeStyle = '#f2e2b8'; ctx.lineWidth = 4; ctx.beginPath();
+  posts.forEach(([x, y], i) => { const yy = y - 26; if (i) ctx.lineTo(x, yy); else ctx.moveTo(x, yy); }); ctx.closePath(); ctx.stroke();
+  for (const [x, y] of posts) { ctx.fillStyle = OUT; rr(x - 7, y - 40, 14, 46, 5); ctx.fill(); ctx.fillStyle = '#a8743e'; rr(x - 4, y - 37, 8, 40, 3); ctx.fill(); ctx.fillStyle = '#d0a06a'; rr(x - 4, y - 37, 8, 8, 3); ctx.fill(); }
+  if (lot === 'sold') {
+    // lumber pile + crates, ready for the house tonight
+    ctx.save(); ctx.translate(fw * 0.28, fh * 0.62);
+    for (let i = 0; i < 4; i++) { const y = -i * 14; ctx.fillStyle = OUT; rr(-62, y - 4, 124, 18, 6); ctx.fill(); ctx.fillStyle = i % 2 ? '#e8b878' : '#d8a060'; rr(-58, y, 116, 11, 4); ctx.fill(); ctx.fillStyle = '#b07840'; circ(-52, y + 5, 3); ctx.fill(); circ(52, y + 5, 3); ctx.fill(); }
+    ctx.restore();
+    ctx.save(); ctx.translate(fw * 0.72, fh * 0.6);
+    for (const [x, y, sz] of [[-26, 0, 50], [26, 4, 44], [0, -42, 42]]) { ctx.fillStyle = OUT; rr(x - sz / 2 - 4, y - sz / 2 - 4, sz + 8, sz + 8, 6); ctx.fill(); ctx.fillStyle = '#d8a868'; rr(x - sz / 2, y - sz / 2, sz, sz, 4); ctx.fill(); ctx.strokeStyle = '#a87840'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - sz / 2 + 4, y - sz / 2 + 4); ctx.lineTo(x + sz / 2 - 4, y + sz / 2 - 4); ctx.moveTo(x + sz / 2 - 4, y - sz / 2 + 4); ctx.lineTo(x - sz / 2 + 4, y + sz / 2 - 4); ctx.stroke(); }
+    ctx.restore();
+  } else {
+    ctx.fillStyle = 'rgba(255,255,255,0.35)'; for (let i = 0; i < 3; i++) { ctx.fillRect(fw * 0.25 + i * 50, fh * 0.55 + (i % 2) * 20, 30, 4); }
+  }
+  // the sign
+  const sx = fw / 2, sy = fh - 64;
+  ctx.fillStyle = OUT; rr(sx - 8, sy - 70, 16, 82, 5); ctx.fill(); ctx.fillStyle = '#9a6a3a'; rr(sx - 5, sy - 68, 10, 78, 3); ctx.fill();
+  ctx.save(); ctx.translate(sx, sy - 104); ctx.rotate(-0.04);
+  ctx.fillStyle = OUT; rr(-96, -38, 192, 80, 14); ctx.fill();
+  ctx.fillStyle = lot === 'sold' ? '#ff6a7a' : '#fff6de'; rr(-91, -33, 182, 70, 11); ctx.fill();
+  if (lot === 'sold') { text('SOLD!', 0, -4, 44, '#fff', 'center', 900, OUT, 6); text('moving in soon', 0, 26, 20, '#fff', 'center', 800); }
+  else { text('Lot for sale', 0, -10, 28, '#7a4a2a', 'center', 900); text('new neighbor wanted', 0, 18, 19, '#9a7a5a', 'center', 700); }
+  if (snow) { ctx.fillStyle = '#fff'; rr(-92, -40, 184, 12, 6); ctx.fill(); }
+  ctx.restore();
+  ctx = save;
+  return { c, ox: pad, oy: top, win: [] };
 }
 function invalidateSprites() { for (const k in BSPR) delete BSPR[k]; for (const k in TREE_SPR) delete TREE_SPR[k]; for (const k in FLOWER_SPR) delete FLOWER_SPR[k]; }
 function drawAcorn(x, y, s) {
@@ -2022,6 +2134,16 @@ function animalHead(c, dir, hy, blink) {
     if (sp === 'sheep') { ctx.fillStyle = ol; for (let i = 0; i < 9; i++) { const a = Math.PI * (0.9 + i * 0.15); circ(Math.cos(a) * 32, hy + Math.sin(a) * 30 - 4, 17); ctx.fill(); } ctx.fillStyle = f; for (let i = 0; i < 9; i++) { const a = Math.PI * (0.9 + i * 0.15); circ(Math.cos(a) * 32, hy + Math.sin(a) * 30 - 4, 14); ctx.fill(); } }
     if (sp === 'hedgehog') { ctx.fillStyle = ol; for (let i = 0; i < 9; i++) { const a = Math.PI * (0.85 + i * 0.16) + (side ? -0.6 : 0); poly([Math.cos(a) * 22, hy + Math.sin(a) * 22, Math.cos(a + 0.18) * 52, hy + Math.sin(a + 0.18) * 50, Math.cos(a + 0.36) * 22, hy + Math.sin(a + 0.36) * 22]); ctx.fill(); } ctx.fillStyle = f; for (let i = 0; i < 9; i++) { const a = Math.PI * (0.85 + i * 0.16) + (side ? -0.6 : 0); poly([Math.cos(a) * 22, hy + Math.sin(a) * 22, Math.cos(a + 0.18) * 47, hy + Math.sin(a + 0.18) * 45, Math.cos(a + 0.36) * 22, hy + Math.sin(a + 0.36) * 22]); ctx.fill(); } }
     if (sp === 'bird') { ctx.fillStyle = f2; for (let i = 0; i < 3; i++) { ctx.save(); ctx.translate((side ? -6 : 0) + (i - 1) * 6, hy - 32); ctx.rotate((i - 1) * 0.35 - (side ? 0.3 : 0)); ctx.fillStyle = ol; ell(0, -12, 7, 16); ctx.fill(); ctx.fillStyle = f2; ell(0, -12, 4.5, 13); ctx.fill(); ctx.restore(); } }
+    if (sp === 'fox') for (const s of side ? [-0.35, 0.45] : [-1, 1]) { ctx.save(); ctx.translate(s * 22, hy - 28); ctx.rotate(s * 0.28); ctx.fillStyle = ol; poly([-15, 8, 0, -40, 15, 8]); ctx.fill(); ctx.fillStyle = f; poly([-11, 5, 0, -33, 11, 5]); ctx.fill(); ctx.fillStyle = '#5a3020'; poly([-5, -18, 0, -33, 5, -18]); ctx.fill(); if (!back) { ctx.fillStyle = f2; poly([-6, 4, 0, -18, 6, 4]); ctx.fill(); } ctx.restore(); }
+    if (sp === 'squirrel') for (const s of side ? [-0.3] : [-1, 1]) { ctx.save(); ctx.translate(s * 22, hy - 30); ctx.rotate(s * 0.2); ctx.fillStyle = ol; ell(0, -8, 11, 18); ctx.fill(); ctx.fillStyle = f; ell(0, -8, 8, 15); ctx.fill(); ctx.fillStyle = shade(f, -0.2); poly([-4, -20, 0, -34, 4, -20]); ctx.fill(); if (!back) { ctx.fillStyle = f2; ell(0, -5, 4, 9); ctx.fill(); } ctx.restore(); }
+    if (sp === 'pig') for (const s of side ? [-0.3] : [-1, 1]) { ctx.save(); ctx.translate(s * 24, hy - 28); ctx.rotate(s * 0.5); ctx.fillStyle = ol; poly([-13, 6, 2, -20, 14, 6]); ctx.fill(); ctx.fillStyle = f; poly([-9, 3, 2, -14, 10, 3]); ctx.fill(); ctx.fillStyle = f2; poly([-4, 1, 2, -8, 6, 1]); ctx.fill(); ctx.restore(); }
+    if (sp === 'koala') for (const s of side ? [-0.45] : [-1, 1]) { ctx.fillStyle = ol; circ(s * 32, hy - 20, 22); ctx.fill(); ctx.fillStyle = f; circ(s * 32, hy - 20, 19); ctx.fill(); if (!back) { ctx.fillStyle = f2; circ(s * 32, hy - 19, 12); ctx.fill(); } }
+    if (sp === 'deer') {
+      for (const s of side ? [-0.2] : [-1, 1]) { ctx.strokeStyle = ol; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(s * 12, hy - 28); ctx.lineTo(s * 18, hy - 54); ctx.moveTo(s * 16, hy - 44); ctx.lineTo(s * 28, hy - 52); ctx.stroke(); ctx.strokeStyle = '#f2dcb0'; ctx.lineWidth = 4.5; ctx.stroke(); }
+      for (const s of side ? [-0.7] : [-1, 1]) { ctx.save(); ctx.translate(s * 34, hy - 14); ctx.rotate(s * 0.9); ctx.fillStyle = ol; ell(0, -6, 10, 19); ctx.fill(); ctx.fillStyle = f; ell(0, -6, 7, 16); ctx.fill(); if (!back) { ctx.fillStyle = '#ffc8c8'; ell(0, -6, 3.5, 10); ctx.fill(); } ctx.restore(); }
+    }
+    if (sp === 'dog' && back) for (const s of [-1, 1]) { ctx.save(); ctx.translate(s * 30, hy - 18); ctx.rotate(s * -0.35); ctx.fillStyle = ol; ell(0, 18, 14, 27); ctx.fill(); ctx.fillStyle = f2; ell(0, 18, 11, 24); ctx.fill(); ctx.restore(); }
+    if (sp === 'duck') { ctx.fillStyle = ol; ell(side ? -4 : 2, hy - 38, 6, 12, 0.4); ctx.fill(); ctx.fillStyle = f; ell(side ? -4 : 2, hy - 38, 3.5, 9, 0.4); ctx.fill(); }
   };
   ears();
   // head base
@@ -2034,6 +2156,9 @@ function animalHead(c, dir, hy, blink) {
   else if (sp === 'capybara') { rr(-32 + (side ? 4 : 0), hy - 30, 64 + (side ? 12 : 0), 62, 27); ctx.fill(); }
   else { circ(0, hy, headR); ctx.fill(); }
   if (sp === 'sheep') { ctx.fillStyle = f; for (let i = 0; i < 5; i++) { circ(-22 + i * 11, hy - 30, 11); ctx.fill(); } if (!back) for (const s of side ? [-0.6] : [-1, 1]) { ctx.fillStyle = ol; ell(s * 38, hy - 2, 14, 8, s * 0.3); ctx.fill(); ctx.fillStyle = f2; ell(s * 38, hy - 2, 11, 5.5, s * 0.3); ctx.fill(); } }
+  if (sp === 'dog' && !back) for (const s of side ? [-0.55] : [-1, 1]) { ctx.save(); ctx.translate(s * 30, hy - 18); ctx.rotate(s * -0.35); ctx.fillStyle = ol; ell(0, 18, 14, 27); ctx.fill(); ctx.fillStyle = f2; ell(0, 18, 11, 24); ctx.fill(); ctx.restore(); }
+  if (sp === 'penguin' && !back) { ctx.fillStyle = f2; if (side) { ell(fx + 12, hy + 6, 22, 24); ctx.fill(); } else { circ(-12, hy + 2, 19); ctx.fill(); circ(12, hy + 2, 19); ctx.fill(); ell(0, hy + 14, 26, 18); ctx.fill(); } }
+  if (sp === 'koala' && !back) { ctx.fillStyle = shade(f, 0.18); ell(fx + (side ? 10 : 0), hy + 10, 18, 13); ctx.fill(); }
   if (sp === 'badger' && !back) { ctx.fillStyle = f2; ell(fx, hy - 10, 9, 28); ctx.fill(); ctx.fillStyle = '#3a3a40'; for (const s of side ? [1] : [-1, 1]) { ell(fx + s * 16, hy + 2, 9, 12, s * 0.3); ctx.fill(); } }
   if (sp === 'tortoise' && !back) { ctx.fillStyle = shade(f, 0.2); ell(fx - 6, hy - 14, 14, 7, -0.3); ctx.fill(); }
   if (back) {
@@ -2043,6 +2168,12 @@ function animalHead(c, dir, hy, blink) {
   }
   // muzzle / beak / face patch
   if (sp === 'bear' || sp === 'capybara' || sp === 'goat' || sp === 'tortoise' && false) { ctx.fillStyle = f2; ell(fx + (side ? 16 : 0), hy + 12, sp === 'capybara' ? 22 : 16, sp === 'capybara' ? 15 : 11); ctx.fill(); ctx.fillStyle = '#3a2a2a'; ell(fx + (side ? 26 : 0), hy + 6, 7, 5); ctx.fill(); }
+  if (sp === 'fox') { ctx.fillStyle = f2; if (side) poly([fx - 4, hy + 2, fx + 36, hy + 4, fx + 30, hy + 18, fx + 4, hy + 24]); else { ell(fx - 13, hy + 13, 15, 12); ctx.fill(); ell(fx + 13, hy + 13, 15, 12); } ctx.fill(); ctx.fillStyle = '#2a1a1a'; ell(fx + (side ? 33 : 0), hy + 6, 6, 4.5); ctx.fill(); }
+  if (sp === 'dog' || sp === 'squirrel' || sp === 'deer') { ctx.fillStyle = sp === 'dog' ? shade(f, 0.3) : f2; ell(fx + (side ? 16 : 0), hy + 12, sp === 'dog' ? 18 : 14, sp === 'dog' ? 12 : 10); ctx.fill(); ctx.fillStyle = sp === 'squirrel' ? '#7a4a3a' : '#2a1a1a'; ell(fx + (side ? 28 : 0), hy + 6, sp === 'dog' ? 8 : 6, sp === 'dog' ? 6 : 4.5); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,0.6)'; circ(fx + (side ? 26 : -2), hy + 4, 2); ctx.fill(); }
+  if (sp === 'pig') { const sx = fx + (side ? 26 : 0); ctx.fillStyle = ol; ell(sx, hy + 10, side ? 11 : 16, 12); ctx.fill(); ctx.fillStyle = f2; ell(sx, hy + 10, side ? 8 : 13, 9); ctx.fill(); ctx.fillStyle = shade(f2, -0.35); for (const k of side ? [3] : [-5, 5]) { ell(sx + k, hy + 10, 2.5, 3.5); ctx.fill(); } }
+  if (sp === 'koala') { ctx.fillStyle = ol; ell(fx + (side ? 26 : 0), hy + 6, side ? 9 : 10, 13); ctx.fill(); ctx.fillStyle = '#3a3440'; ell(fx + (side ? 26 : 0), hy + 6, side ? 6.5 : 7.5, 10.5); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,0.5)'; ell(fx + (side ? 24 : -3), hy + 1, 2, 3); ctx.fill(); }
+  if (sp === 'penguin') { ctx.fillStyle = ol; if (side) poly([24, hy + 2, 48, hy + 8, 24, hy + 15]); else poly([-9, hy + 7, 9, hy + 7, 0, hy + 21]); ctx.fill(); ctx.fillStyle = '#ffb040'; if (side) poly([26, hy + 4.5, 42, hy + 8, 26, hy + 12]); else poly([-6, hy + 9, 6, hy + 9, 0, hy + 18]); ctx.fill(); }
+  if (sp === 'duck') { ctx.fillStyle = ol; if (side) rr(18, hy + 2, 36, 18, 9); else ell(fx, hy + 13, 22, 11); ctx.fill(); ctx.fillStyle = f2; if (side) rr(21, hy + 5, 30, 12, 6); else ell(fx, hy + 13, 18.5, 7.5); ctx.fill(); ctx.strokeStyle = shade(f2, -0.3); ctx.lineWidth = 2; ctx.beginPath(); if (side) { ctx.moveTo(22, hy + 11); ctx.lineTo(48, hy + 11); } else { ctx.moveTo(fx - 15, hy + 13); ctx.lineTo(fx + 15, hy + 13); } ctx.stroke(); }
   if (sp === 'hedgehog') { ctx.fillStyle = f2; ell(fx + (side ? 8 : 0), hy + 6, 26, 24); ctx.fill(); ctx.fillStyle = '#2a2020'; circ(fx + (side ? 32 : 0), hy + 8, 5); ctx.fill(); }
   if (sp === 'bird') { ctx.fillStyle = ol; if (side) poly([22, hy - 2, 52, hy + 8, 22, hy + 18]); else poly([-11, hy + 6, 11, hy + 6, 0, hy + 22]); ctx.fill(); ctx.fillStyle = f2; if (side) poly([24, hy + 1, 46, hy + 8, 24, hy + 15]); else poly([-8, hy + 8, 8, hy + 8, 0, hy + 19]); ctx.fill(); }
   if (sp === 'mouse' || sp === 'cat' || sp === 'rabbit') { ctx.fillStyle = sp === 'mouse' ? f2 : '#ff8aa8'; ell(fx + (side ? 30 : 0), hy + 8, 5, 4); ctx.fill(); }
@@ -2056,11 +2187,26 @@ function animalHead(c, dir, hy, blink) {
   // mouth
   ctx.strokeStyle = '#3a2020'; ctx.lineWidth = 3; ctx.lineCap = 'round';
   if (sp === 'frog') { ctx.beginPath(); ctx.arc(fx + (side ? 8 : 0), hy + 2, side ? 18 : 22, 0.25, Math.PI - 0.25); ctx.stroke(); }
-  else if (sp !== 'bird') { const mx = fx + (side ? 22 : 0), my = hy + (sp === 'bear' || sp === 'capybara' || sp === 'goat' ? 18 : 14); ctx.beginPath(); ctx.arc(mx - 4, my, 4, 0.2, Math.PI - 0.2); ctx.stroke(); if (!side) { ctx.beginPath(); ctx.arc(mx + 4, my, 4, 0.2, Math.PI - 0.2); ctx.stroke(); } }
+  else if (sp !== 'bird' && sp !== 'penguin' && sp !== 'duck') { const mx = fx + (side ? 22 : 0), my = hy + (sp === 'bear' || sp === 'capybara' || sp === 'goat' || sp === 'dog' || sp === 'koala' ? 18 : sp === 'pig' ? 24 : sp === 'fox' ? 17 : 14); ctx.beginPath(); ctx.arc(mx - 4, my, 4, 0.2, Math.PI - 0.2); ctx.stroke(); if (!side) { ctx.beginPath(); ctx.arc(mx + 4, my, 4, 0.2, Math.PI - 0.2); ctx.stroke(); } }
   // cheeks
   ctx.fillStyle = 'rgba(255,120,140,0.35)'; for (const s of side ? [0.9] : [-1, 1]) { ell(fx + s * 22, hy + 8, 7, 4.5); ctx.fill(); }
 }
 
+// tails sit behind the body (in front of it when seen from behind)
+const TAILS = { fox: 1, squirrel: 1, dog: 1, pig: 1, deer: 1, duck: 1, penguin: 1 };
+function drawTail(c, side, t, backView) {
+  const sp = c.sp, f = c.fur, f2 = c.fur2, o = OUT, wag = Math.sin(t * (sp === 'dog' ? 9 : 2.4)) * (sp === 'dog' ? 0.25 : 0.08);
+  ctx.save();
+  if (backView) ctx.translate(0, -26); else if (side) ctx.translate(-20, -30); else ctx.translate(22, -34);
+  ctx.rotate(wag + (side ? -0.25 : backView ? 0 : 0.2));
+  if (sp === 'fox') { ctx.fillStyle = o; ell(-14, -16, 18, 34, -0.7); ctx.fill(); ctx.fillStyle = f; ell(-14, -16, 14.5, 30.5, -0.7); ctx.fill(); ctx.fillStyle = f2; ell(-30, -30, 9, 11, -0.7); ctx.fill(); }
+  else if (sp === 'squirrel') { ctx.fillStyle = o; ell(-12, -34, 23, 42, -0.25); ctx.fill(); circ(-2, -74, 20); ctx.fill(); ctx.fillStyle = f; ell(-12, -34, 19.5, 38.5, -0.25); ctx.fill(); circ(-2, -74, 16.5); ctx.fill(); ctx.fillStyle = shade(f, 0.18); ell(-16, -36, 7, 26, -0.25); ctx.fill(); }
+  else if (sp === 'dog') { ctx.strokeStyle = o; ctx.lineWidth = 13; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-18, -8, -14, -30); ctx.stroke(); ctx.strokeStyle = f; ctx.lineWidth = 7; ctx.stroke(); }
+  else if (sp === 'pig') { ctx.strokeStyle = o; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(-8, -4, 7, 0, Math.PI * 1.6); ctx.stroke(); ctx.strokeStyle = f2; ctx.lineWidth = 3.5; ctx.stroke(); }
+  else if (sp === 'deer') { ctx.fillStyle = o; ell(-6, -6, 10, 12, -0.4); ctx.fill(); ctx.fillStyle = '#ffffff'; ell(-6, -6, 7, 9, -0.4); ctx.fill(); }
+  else { ctx.fillStyle = o; poly([2, 4, -22, -4, -6, 12]); ctx.fill(); ctx.fillStyle = sp === 'duck' ? f : shade(f, 0.1); poly([0, 5, -16, -1, -5, 9]); ctx.fill(); }
+  ctx.restore();
+}
 function drawChar(c, x, y, dir, st) {
   st = st || {};
   const t = st.t || 0, walk = st.walk != null ? st.walk : -1, side = dir >= 2;
@@ -2077,6 +2223,7 @@ function drawChar(c, x, y, dir, st) {
   const skin = human ? SKINS[c.skin || 0] : c.fur;
   // tortoise shell behind
   if (c.sp === 'tortoise') { ctx.fillStyle = OUT; ell(side ? -20 : 0, -42, 36, 32); ctx.fill(); ctx.fillStyle = c.fur2; ell(side ? -20 : 0, -42, 32, 28); ctx.fill(); ctx.strokeStyle = shade(c.fur2, -0.3); ctx.lineWidth = 3; for (let i = -1; i <= 1; i++) { rr((side ? -20 : 0) + i * 18 - 8, -56, 16, 22, 5); ctx.stroke(); } }
+  if (TAILS[c.sp] && dir !== 1) drawTail(c, side, t, false);
   // feet
   const sw = walk >= 0 ? Math.sin(walk * Math.PI * 2) * 7 : 0;
   ctx.fillStyle = OUT;
@@ -2095,6 +2242,7 @@ function drawChar(c, x, y, dir, st) {
   const tool = st.tool, swing = st.swing || 0;
   if (side) { ctx.save(); ctx.translate(-4, by0 + 6); ctx.rotate(-armSw); ctx.fillStyle = OUT; rr(-6, -2, 12, 30, 6); ctx.fill(); ctx.fillStyle = top.c; rr(-4, 0, 8, 16, 4); ctx.fill(); ctx.fillStyle = skin; circ(0, 25, 6); ctx.fill(); ctx.restore(); }
   drawTopShape(top, bw, by0, by1, dir, t);
+  if (TAILS[c.sp] && dir === 1) drawTail(c, false, t, true);
   // front arms
   const drawArm = (ax, rot, hold) => {
     ctx.save(); ctx.translate(ax, by0 + 6); ctx.rotate(rot);
@@ -2456,6 +2604,7 @@ function newState(o) {
     inv: Array(20).fill(null), eq: -1, storage: [], recipes: START_RECIPES.slice(), mus: { fish: [], bug: [], fossil: [] }, caught: {}, stats: {}, stampsClaimed: {}, todo: {},
     vill: {}, mail: [], mailFlags: {}, home: { wall: 'wplain', floor: 'fwood', items: [] }, objs: null, pos: null, room: 'out', wishes: 0, stock: null, req: {}, tasks: [], talked: {}, gifted: {},
     festDone: null, daily: {}, native: null, newHybrid: 0, morningCard: false, intro: 0, wardrobe: ['tee', o.top || 'tee'], swollen: false, played: 0, stampSeen: {},
+    moved: {}, moveIn: null, visitor: null, nextVisit: null, newNeighbor: null, lotsClear: 1,
   };
   for (const v of VILL) s.vill[v.id] = { fr: 0, met: false, thank: false, photo: false };
   return s;
@@ -2541,12 +2690,16 @@ function loadGame() {
   if (!raw) return false;
   try {
     const s = JSON.parse(raw), base = newState({ name: s.name });
+    const before = s.moved === undefined, dirtyLots = !s.lotsClear;
     for (const k in base) if (s[k] === undefined) s[k] = base[k];
     for (const v of VILL) if (!s.vill[v.id]) s.vill[v.id] = { fr: 0, met: false, thank: false, photo: false };
     S = s; fixInv();
     OBJ = new Map();
     if (s.objs) for (const [k, o] of s.objs) OBJ.set(k, o); else genObjects(S.seed);
     S.objs = null;
+    if (dirtyLots) { clearLots(); S.lotsClear = 1; }
+    // a save from before newcomers existed: the first visitor shows up right away
+    if (before && S.day) { S.nextVisit = (S.stats.days || 1) + 1; startVisitor(Math.random, S.day); }
     return true;
   } catch (e) { console.error('load failed', e); return false; }
 }
@@ -2690,6 +2843,7 @@ function doorAt(tx, ty) { for (const b of BUILD) if (b.dx === tx && b.dy === ty)
 function tryEnter(b) {
   if (G.trans) return;
   if (b.id === 'store' && !storeOpen()) { sfx('error'); toast('Bramble & Co. is closed. It opens 8 AM to 10 PM.', 'info'); return; }
+  if (b.kind === 'vhouse' && lotState(b)) { sfx('back'); toast(lotState(b) === 'sold' ? 'SOLD! Someone new moves in here tomorrow.' : 'An empty lot. Maybe a visitor in the plaza will want to live here someday!', 'info'); return; }
   if (b.kind === 'vhouse') {
     const v = VILL.find(x => x.id === b.vid), st = villWhere(v);
     if (st === 'sleep') { sfx('back'); toast('Shh... ' + v.name + ' is fast asleep. Zzz...', 'info'); return; }
@@ -2771,7 +2925,7 @@ function aTarget() {
     if (pr.t === 'sign') return { k: 'sign', label: 'Read sign' };
     if (pr.t === 'oak') return { k: 'oak', label: 'Look at the great oak' };
   }
-  const b = doorAt(x, y); if (b) return { k: 'door', b, label: 'Go inside ' + b.name };
+  const b = doorAt(x, y); if (b) return { k: 'door', b, label: lotState(b) ? 'Read the sign' : 'Go inside ' + b.name };
   if (G.star && G.star.t < 1.2 && !G.star.wished) return { k: 'wish', label: 'Make a wish!' };
   return null;
 }
@@ -3043,12 +3197,13 @@ function refreshNpcs(force) {
   const keep = {}; for (const n of G.npcs) keep[n.id] = n;
   const out = [];
   if (G.room === 'out') {
-    for (const v of VILL) {
+    for (const v of RES()) {
       if (villWhere(v) !== 'out') continue;
       if (keep[v.id] && !force) { out.push(keep[v.id]); continue; }
       const an = villAnchor(v, R), [x, y] = nearWalk(an[0], an[1], R);
       out.push(mkNpc({ id: v.id, v, name: v.name, c: villChar(v), x: (x + 0.5) * TS, y: (y + 0.7) * TS, ax: an[0], ay: an[1], pitch: v.pitch }));
     }
+    if (visitorHere()) { const v = VILL.find(x => x.id === S.visitor.id), [x, y] = nearWalk(PLAZA.x + 3, PLAZA.y - 2, R); out.push(keep[v.id] && !force ? keep[v.id] : mkNpc({ id: v.id, v, visitor: true, name: v.name, c: villChar(v), x: (x + 0.5) * TS, y: (y + 0.7) * TS, still: true, pitch: v.pitch })); }
     if (wrenHere()) { const [x, y] = nearWalk(PLAZA.x - 3, PLAZA.y + 3, R); out.push(keep.wren && !force ? keep.wren : mkNpc({ id: 'wren', staff: 'wren', name: 'Wren', c: staffChar('wren'), x: (x + 0.5) * TS, y: (y + 0.7) * TS, still: true, pitch: STAFF.wren.pitch })); }
     if (festivalActive()) { out.push(keep.hazel && !force ? keep.hazel : mkNpc({ id: 'hazel', staff: 'hazel', name: 'Hazel', c: staffChar('hazel'), x: (PLAZA.x + 2.5) * TS, y: (PLAZA.y + 3.7) * TS, still: true, pitch: STAFF.hazel.pitch })); }
   } else {
@@ -3065,7 +3220,7 @@ function npcSolid(n, x, y) {
 }
 function updateNpcs(dt) {
   G.npcT -= dt;
-  if (G.npcT <= 0 && G.room === 'out') { G.npcT = 15; const want = VILL.filter(v => villWhere(v) === 'out').length + (wrenHere() ? 1 : 0) + (festivalActive() ? 1 : 0); if (want !== G.npcs.length) refreshNpcs(false); }
+  if (G.npcT <= 0 && G.room === 'out') { G.npcT = 15; const want = RES().filter(v => villWhere(v) === 'out').length + (visitorHere() ? 1 : 0) + (wrenHere() ? 1 : 0) + (festivalActive() ? 1 : 0); if (want !== G.npcs.length) refreshNpcs(false); }
   const p = G.p;
   for (const n of G.npcs) {
     n.t += dt;
@@ -3073,7 +3228,7 @@ function updateNpcs(dt) {
     const dp = dist(n.x, n.y, p.x, p.y);
     if (n.talk) { n.walk = -1; faceTo(n, p.x, p.y); continue; }
     if (n.sleeping) { n.walk = -1; if (!n.emote) { n.emote = 'zzz'; n.emT = 99; } continue; }
-    if (n.v && !n.greeted && dp < 200 && Math.random() < dt * 0.8) { n.greeted = true; n.emote = S.vill[n.id].met ? (S.req[n.id] && !S.req[n.id].done ? 'idea' : 'note') : '!'; n.emT = 2.2; if (n.emote === '!') sfx('blip'); }
+    if (n.v && !n.greeted && dp < 200 && Math.random() < dt * 0.8) { n.greeted = true; n.emote = n.visitor ? (S.visitor && S.visitor.agreed ? 'heart' : S.vill[n.id].met ? 'idea' : '!') : S.vill[n.id].met ? (S.req[n.id] && !S.req[n.id].done ? 'idea' : 'note') : '!'; n.emT = 2.2; if (n.emote === '!') sfx('blip'); }
     if (n.still) { n.walk = -1; if (dp < 260) faceTo(n, p.x, p.y); else n.dir = 0; continue; }
     if (n.tx == null) {
       n.wait -= dt; n.walk = -1;
@@ -4170,11 +4325,11 @@ function openList(title, rows, o) {
 }
 
 // ---- big item cards ----
-function banner(id, title, quote, first) {
-  if (G.p) G.p.hold = id;
+function banner(id, title, quote, first, art) {
+  if (G.p) G.p.hold = art ? null : id;
   if (first) setTimeout(() => sfx('sparkle'), 200);
   return modal({
-    kind: 'banner', id, title, quote, first,
+    kind: 'banner', id, title, quote, first, art,
     update() { if (this.t > 0.5 && (tap('A') || tap('B'))) { sfx('close'); if (G.p) G.p.hold = null; this.done(); } },
     draw(t) {
       const e = Math.min(1, this.t / 0.35), pop = 1 + Math.sin(e * Math.PI) * 0.18;
@@ -4184,7 +4339,7 @@ function banner(id, title, quote, first) {
       for (let i = 0; i < 14; i++) { ctx.rotate(Math.PI / 7); ctx.fillStyle = i % 2 ? '#fff3b0' : '#ffd66a'; poly([0, 0, -50, -360, 50, -360]); ctx.fill(); }
       ctx.restore();
       ctx.fillStyle = 'rgba(255,255,255,0.9)'; circ(cx, cy, 160 * e); ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = '#ffc860'; ctx.stroke();
-      ctx.save(); ctx.translate(cx, cy + Math.sin(t * 3) * 8); ctx.scale(pop * e, pop * e); drawIcon(this.id, 0, 0, 250, t); ctx.restore();
+      ctx.save(); ctx.translate(cx, cy + Math.sin(t * 3) * 8); ctx.scale(pop * e, pop * e); if (this.art) this.art(t); else drawIcon(this.id, 0, 0, 250, t); ctx.restore();
       if (this.first) { ctx.save(); ctx.translate(cx + 150, cy - 130); ctx.rotate(0.25); rr(-80, -32, 160, 64, 20); ctx.fillStyle = '#ff5a7a'; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = OUT; ctx.stroke(); text('NEW!', 0, 2, 40, '#fff', 'center', 900); ctx.restore(); }
       const lines = wrapText(this.title, 1500, 66, 900);
       lines.forEach((l, k) => text(l, cx, 620 + k * 76, 66, '#fff', 'center', 900, OUT, 12));
@@ -4503,6 +4658,9 @@ const HOBBY_LINES = {
   fitness: ['I did 50 laps around the plaza! Then 50 more! Then I sat down, {cp}.', 'Stretching is important! Reach for the sky! Higher! {cp}!'],
   music: ['I\'ve been humming a new tune all day. Bramble\'s shop music gets stuck in my head, {cp}!', 'Music sounds best at night, when the island is quiet, {cp}.'],
   fashion: ['I\'m designing an outfit inspired by sea glass. Dreamy, {cp}!', 'Accessories, darling! A hat changes everything, {cp}.'],
+  cooking: ['I made soup today! It was mostly water. Next time I\'ll add the vegetables, {cp}!', 'The secret to good food is sharing it with friends, {cp}!'],
+  reading: ['I\'m reading a book about the sea. Chapter one is just waves. I love it, {cp}.', 'A rainy day and a good book. What more could anyone want, {cp}?'],
+  exploring: ['I found a path behind the waterfall. Kidding. But I looked, {cp}!', 'Every beach has its own shells. I keep a map of them all, {cp}.'],
   stars: ['I counted three shooting stars last night. I wished for more shooting stars, {cp}.', 'Star fragments wash up on the beach the morning after you wish. Magic, {cp}!'],
 };
 const BDAY_LINES = ['It\'s my BIRTHDAY today, {p}! Thank you for coming to see me, {cp}!', 'Guess what, {p}? Today\'s my birthday! It\'s already the best day, {cp}!'];
@@ -4544,14 +4702,15 @@ function emote(n, e, sec) { n.emote = e; n.emT = sec || 1.6; }
 async function talkTo(n) {
   faceNpc(n);
   if (n.staff) return staffTalk(n);
+  if (n.visitor) return visitorTalk(n);
   const v = n.v, vs = S.vill[v.id], L = LINES[v.pers];
-  const other = pick(VILL.filter(x => x.id !== v.id)).name;
+  const other = pick(RES().filter(x => x.id !== v.id)).name;
   const F = s => fillT(s, { cp: v.cp, v: other });
   if (n.sleeping) { await say('', v.name + ' is fast asleep... Zzz. Better let them rest.'); return; }
   if (!vs.met) {
     vs.met = true; vs.fr += 2; emote(n, '!');
-    await say(n, F(INTRO_LINES[v.pers]));
-    if (VILL.every(x => S.vill[x.id].met)) todo('talkall');
+    await say(n, F(v.hello || INTRO_LINES[v.pers]));
+    if (RES().every(x => S.vill[x.id].met)) todo('talkall');
   } else {
     let hi;
     if (isBday(v)) { hi = pick(BDAY_LINES); emote(n, 'heart', 2); }
@@ -4661,6 +4820,50 @@ async function villRequest(n, v, vs, F, r) {
   await say(n, F('Oh, ' + (r.id ? 'wonderful' : aName(IT[s.id].name)) + '! This is exactly what I wanted! Thank you, {p}! Here, this is for you, {cp}!'));
   giveItem(r.reward, 1);
   await itemCard(r.reward, v.name + ' gave you ' + aName(IT[r.reward].name) + '!', null);
+}
+
+// ---------- newcomers visiting the plaza ----------
+const VISIT_LINES = {
+  sunny: ['I\'ve been looking for a new home, and this island feels just right!', 'If I had {r} I\'d be SO happy. Happy enough to stay forever, {cp}!'],
+  grumpy: ['I\'ve been thinking about settling down somewhere quiet. Somewhere like... here.', 'Bring me {r} and maybe I\'ll stick around. Maybe, {cp}.'],
+  sleepy: ['This island is so peaceful... I could live here, I think...', 'If somebody brought me {r}, I\'d feel right at home, {cp}...'],
+  sporty: ['I need a new training ground, and these hills are perfect!', 'Help me out with {r}, and I\'ll move here in a heartbeat, {cp}!'],
+  sweet: ['I\'ve always dreamed of living somewhere like this.', 'If you could find me {r}, I think I\'d feel brave enough to stay, {cp}.'],
+  fancy: ['An island with style! I have been searching for one for ages.', 'Bring me {r}, darling, and I may just make this my home, {cp}.'],
+  dreamy: ['The stars here look so close. I think I belong here.', 'Maybe if I had {r}... yes. Then I\'d know it\'s meant to be, {cp}.'],
+  bold: ['I\'m done traveling for a while. Need a place to call home.', 'Hook me up with {r} and I\'m moving in. Deal, {cp}?'],
+};
+async function visitorTalk(n) {
+  const v = n.v, vs = S.vill[v.id], vi = S.visitor, r = vi.req;
+  const F = s => fillT(s.replace('{r}', r.text), { cp: v.cp });
+  const L = VISIT_LINES[v.pers];
+  if (vi.agreed) { await say(n, F(pick(['I\'m packing up all my things! See you tomorrow, neighbor, {cp}!', 'Tomorrow I\'ll be your neighbor! I can\'t wait, {cp}!']))); return; }
+  if (!vs.met) {
+    vs.met = true; vs.fr += 2; emote(n, '!');
+    await say(n, F(v.hello));
+  } else if (!vi.talked) await say(n, F(pick(['Oh, it\'s you, {p}! I came back to visit, {cp}.', 'Hi again, {p}! I couldn\'t stay away from this island, {cp}.'])));
+  if (!S.talked[v.id]) { S.talked[v.id] = 1; stat('talk'); vs.fr += 1; }
+  if (!vi.talked) { vi.talked = true; await say(n, F(L[0])); await say(n, F(L[1])); }
+  for (;;) {
+    const has = S.inv.some(s => s && reqMatches(r, s));
+    const opts = [];
+    if (has) opts.push(['Here, I brought ' + r.text + '!', 'give']);
+    opts.push(['Tell me about yourself', 'chat'], ['I\'ll look for one!', 'bye']);
+    const k = await choose(n, F(has ? 'Oh! Is that ' + r.text + '?' : 'Do you think you could find me ' + r.text + ', {p}?'), opts.map(o => o[0]), { cancel: opts.length - 1 });
+    const act = opts[k][1];
+    if (act === 'bye') { await say(n, F('I\'ll be here in the plaza until this evening, {cp}!')); return; }
+    if (act === 'chat') { emote(n, 'note'); await say(n, F(pick([...(HOBBY_LINES[v.hobby] || []), ...LINES[v.pers].chat.filter(l => !l.includes('{v}'))]))); continue; }
+    const i = await pickItem('Give ' + v.name + ' ' + r.text, s => reqMatches(r, s), { hint: [['A', 'Give'], ['B', 'Back']] });
+    if (i < 0) continue;
+    if (r.id) removeItem(r.id, r.n); else removeSlot(i, 1);
+    r.done = true; vi.agreed = true; vs.fr = Math.min(100, vs.fr + 5);
+    S.moveIn = { id: v.id, day: TM.dayKey }; invalidateSprites();
+    n.happy = true; emote(n, 'heart', 3); sfx('sparkle');
+    for (let k2 = 0; k2 < 6; k2++) floatFx(n.x + (Math.random() - 0.5) * 60, n.y - 140, 'heart', '#ff6a9a');
+    await say(n, F('This is perfect! You know what, {p}? I\'ve made up my mind. I\'m moving to Acorn Cove, {cp}!'));
+    sfx('star'); await banner(null, v.name + ' is moving in!', 'Their house goes up on an empty lot tonight. Visit tomorrow!', false, t => { ctx.save(); ctx.translate(0, 110); ctx.scale(0.85, 0.85); drawChar(villChar(v), 0, 0, 0, { t, walk: -1, blink: blinkAt(t, 1), happy: true }); ctx.restore(); });
+    return;
+  }
 }
 
 // ---------- staff ----------
@@ -4931,10 +5134,12 @@ async function readBoard() {
   const ev = eventNow();
   const evInfo = { harvest: ['Harvest Festival', 'Hazel is cooking in the plaza from 9 AM to 9 PM. Bring her pumpkins, fruit, mushrooms, fish, and acorns for special prizes!'], lights: ['Winter Lights', 'The whole island twinkles at night all December long. Look out for presents on the 24th and 25th!'], newyear: ['New Year', 'Happy New Year! Fireworks light up the sky at night.'], bloom: ['Bloom Week', 'Cherry blossoms are in full bloom! Catch drifting petals with your net for blossom crafts.'], fireworks: ['Summer Fireworks', 'Every Sunday in August, fireworks fill the night sky over the plaza from 7 PM.'] };
   if (ev && evInfo[ev]) rows.push({ label: evInfo[ev][0], sub: 'Happening now!', tag: 'EVENT', tagCol: '#e8884a', detail: [evInfo[ev][1]] });
+  { const left = NEWCOMERS().filter(v => !S.moved[v.id]).length, vis = visitorHere();
+    rows.push({ label: 'New neighbors', sub: vis ? 'A visitor is in the plaza today!' : left ? left + ' empty lot' + (left > 1 ? 's' : '') + ' on the island' : 'Every house is full!', tag: vis ? 'TODAY' : null, tagCol: '#e05a9a', detail: ['Visitors sometimes come to the plaza looking for a new home. Talk to them and help them out, and they might move into one of the empty lots!', 'Neighbors on the island: ' + RES().length + '.'] }); }
   rows.push({ label: 'Wren\'s Wagon', sub: wrenHere() ? 'In the plaza today!' : 'Visits Wednesdays and Saturdays', tag: wrenHere() ? 'TODAY' : null, tagCol: '#e05a5a', detail: ['Wren the traveling merchant brings rare furniture from faraway islands. Each piece is one of a kind!'] });
   rows.push({ label: 'Bramble & Co.', sub: storeOpen() ? 'Open now until 10 PM' : 'Closed. Opens at 8 AM', detail: ['Buy tools, furniture, clothes, seeds, and saplings. Sell anything you find! The sell box by the shop works any time.'] });
   for (const t of S.tasks || []) rows.push({ label: t.text, sub: 'Cove Task  ·  +300 acorns', check: t.done, detail: [t.done ? 'Done! Nice work.' : 'Progress: ' + Math.min(t.n, (S.stats[t.stat] || 0) - t.base) + ' / ' + t.n] });
-  const bdays = VILL.filter(v => v.bday[0] === TM.dmonth).map(v => v.name + ' (' + MON3[v.bday[0] - 1] + ' ' + v.bday[1] + ')');
+  const bdays = RES().filter(v => v.bday[0] === TM.dmonth).map(v => v.name + ' (' + MON3[v.bday[0] - 1] + ' ' + v.bday[1] + ')');
   if (bdays.length) rows.push({ label: 'Birthdays this month', sub: bdays.join(', '), detail: ['Neighbors love any gift on their birthday!'] });
   const tips = shuffle(TIPS.slice(), rng(hashStr('tips' + TM.dayKey))).slice(0, 3);
   for (const tp of tips) rows.push({ label: 'Island tip', sub: tp.slice(0, 44) + '...', detail: [tp] });
@@ -5131,10 +5336,10 @@ function padMap() {
       ctx.lineWidth = 6; ctx.strokeStyle = EDGE; rr(mx, my, mw, mh, 26); ctx.stroke();
       for (const b of BUILD) {
         const bx = mx + (b.x + b.w / 2) * sc, by = my + (b.y + b.h / 2) * sc;
-        const col = b.kind === 'vhouse' ? '#ff9ab0' : b.kind === 'home' ? '#ffd040' : '#ffffff';
+        const lot = lotState(b), col = lot ? '#d8b88a' : b.kind === 'vhouse' ? '#ff9ab0' : b.kind === 'home' ? '#ffd040' : '#ffffff';
         ctx.fillStyle = 'rgba(0,0,0,0.25)'; rr(bx - 15, by - 11, 32, 28, 6); ctx.fill();
         ctx.fillStyle = col; rr(bx - 16, by - 14, 32, 28, 6); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = OUT; ctx.stroke();
-        const lab = b.kind === 'vhouse' ? VILL.find(v => v.id === b.vid).name : b.kind === 'home' ? 'Home' : b.name;
+        const lab = lot ? (lot === 'sold' ? 'Sold!' : 'Empty lot') : b.kind === 'vhouse' ? VILL.find(v => v.id === b.vid).name : b.kind === 'home' ? 'Home' : b.name;
         text(lab, bx, by + 34, b.kind === 'vhouse' ? 22 : 26, '#fff', 'center', 900, OUT, 6);
       }
       // player
@@ -5220,7 +5425,7 @@ async function padRecipes() {
 
 // ---- neighbors ----
 async function padFriends() {
-  const rows = VILL.map(v => {
+  const rows = RES().map(v => {
     const vs = S.vill[v.id], h = hearts(v.id);
     return {
       label: vs.met ? v.name : '???', sub: vs.met ? cap(v.sp) + '  ·  birthday ' + MON3[v.bday[0] - 1] + ' ' + v.bday[1] : 'Haven\'t met yet',
@@ -5633,7 +5838,9 @@ function morningCard() {
   const evN = { harvest: 'It\'s the Harvest Festival! Hazel is cooking in the plaza.', lights: 'Winter Lights are twinkling all over the island.', newyear: 'Happy New Year!', bloom: 'It\'s Bloom Week! Cherry blossoms everywhere.', fireworks: 'Fireworks tonight over the plaza!' };
   if (ev && evN[ev]) lines.push(evN[ev]);
   if (wrenHere()) lines.push('Wren the traveling merchant is visiting the plaza!');
-  const bd = VILL.find(v => isBday(v)); if (bd) lines.push('It\'s ' + bd.name + '\'s birthday today!');
+  if (S.newNeighbor) { const nv = VILL.find(v => v.id === S.newNeighbor); if (nv) lines.push(nv.name + ' the ' + nv.sp + ' just moved in! Go say hello.'); }
+  if (S.visitor && S.visitor.day === TM.dayKey && !S.moved[S.visitor.id]) { const vv = VILL.find(v => v.id === S.visitor.id); lines.push((S.vill[vv.id].met ? vv.name + ' is' : 'Someone new is') + ' visiting the plaza today!'); }
+  const bd = RES().find(v => isBday(v)); if (bd) lines.push('It\'s ' + bd.name + '\'s birthday today!');
   if (playerBday()) lines.push('Happy birthday, ' + S.name + '!');
   const unread = S.mail.filter(m => !m.read).length; if (unread) lines.push('You have ' + unread + ' new letter' + (unread > 1 ? 's' : '') + '.');
   lines.push(pick(['Fresh stock at Bramble & Co. today.', 'New shells washed up on the beach.', 'There are new Cove Tasks on your Cove Pad.', 'Fossils have been spotted around the island.']));
@@ -5824,6 +6031,7 @@ window.__game = {
   addItem, removeItem, countItem, giveItem, openPad, padLoop, openPockets, talkTo, sellPrice, buyPrice, drawIcon, IT_IDS: () => Object.keys(IT),
   tick(dt) { if (G.err) throw G.err; frame(dt == null ? 1 / 60 : dt); if (G.err) throw G.err; }, KB, PALS, BUILD, BLD, TER, ter, OBJmap: () => OBJ, setObj, objAt, hasSave,
   morningCard, padSettings, creator, nameKeyboard, eventNow, wrenHere, festivalActive, stat, REC, FISH, BUGS, FOSSILS, TODO, roomDef,
+  RES, NEWCOMERS, lotState, clearLots, visitorHere, startVisitor, newcomerDay, refreshNpcs, buildingSprite,
 };
 
 if (!window.__noBoot) {

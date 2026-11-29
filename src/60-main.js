@@ -161,6 +161,7 @@ window.__game = {
   addItem, removeItem, countItem, giveItem, openPad, padLoop, openPockets, talkTo, sellPrice, buyPrice, drawIcon, IT_IDS: () => Object.keys(IT),
   tick(dt) { if (G.err) throw G.err; frame(dt == null ? 1 / 60 : dt); if (G.err) throw G.err; }, KB, PALS, BUILD, BLD, TER, ter, OBJmap: () => OBJ, setObj, objAt, hasSave,
   morningCard, padSettings, creator, nameKeyboard, eventNow, wrenHere, festivalActive, stat, REC, FISH, BUGS, FOSSILS, TODO, roomDef,
+  RES, NEWCOMERS, lotState, clearLots, visitorHere, startVisitor, newcomerDay, refreshNpcs, buildingSprite,
 };
 
 if (!window.__noBoot) {

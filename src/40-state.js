@@ -17,6 +17,7 @@ function newState(o) {
     inv: Array(20).fill(null), eq: -1, storage: [], recipes: START_RECIPES.slice(), mus: { fish: [], bug: [], fossil: [] }, caught: {}, stats: {}, stampsClaimed: {}, todo: {},
     vill: {}, mail: [], mailFlags: {}, home: { wall: 'wplain', floor: 'fwood', items: [] }, objs: null, pos: null, room: 'out', wishes: 0, stock: null, req: {}, tasks: [], talked: {}, gifted: {},
     festDone: null, daily: {}, native: null, newHybrid: 0, morningCard: false, intro: 0, wardrobe: ['tee', o.top || 'tee'], swollen: false, played: 0, stampSeen: {},
+    moved: {}, moveIn: null, visitor: null, nextVisit: null, newNeighbor: null, lotsClear: 1,
   };
   for (const v of VILL) s.vill[v.id] = { fr: 0, met: false, thank: false, photo: false };
   return s;
@@ -102,12 +103,16 @@ function loadGame() {
   if (!raw) return false;
   try {
     const s = JSON.parse(raw), base = newState({ name: s.name });
+    const before = s.moved === undefined, dirtyLots = !s.lotsClear;
     for (const k in base) if (s[k] === undefined) s[k] = base[k];
     for (const v of VILL) if (!s.vill[v.id]) s.vill[v.id] = { fr: 0, met: false, thank: false, photo: false };
     S = s; fixInv();
     OBJ = new Map();
     if (s.objs) for (const [k, o] of s.objs) OBJ.set(k, o); else genObjects(S.seed);
     S.objs = null;
+    if (dirtyLots) { clearLots(); S.lotsClear = 1; }
+    // a save from before newcomers existed: the first visitor shows up right away
+    if (before && S.day) { S.nextVisit = (S.stats.days || 1) + 1; startVisitor(Math.random, S.day); }
     return true;
   } catch (e) { console.error('load failed', e); return false; }
 }

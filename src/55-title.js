@@ -313,7 +313,9 @@ function morningCard() {
   const evN = { harvest: 'It\'s the Harvest Festival! Hazel is cooking in the plaza.', lights: 'Winter Lights are twinkling all over the island.', newyear: 'Happy New Year!', bloom: 'It\'s Bloom Week! Cherry blossoms everywhere.', fireworks: 'Fireworks tonight over the plaza!' };
   if (ev && evN[ev]) lines.push(evN[ev]);
   if (wrenHere()) lines.push('Wren the traveling merchant is visiting the plaza!');
-  const bd = VILL.find(v => isBday(v)); if (bd) lines.push('It\'s ' + bd.name + '\'s birthday today!');
+  if (S.newNeighbor) { const nv = VILL.find(v => v.id === S.newNeighbor); if (nv) lines.push(nv.name + ' the ' + nv.sp + ' just moved in! Go say hello.'); }
+  if (S.visitor && S.visitor.day === TM.dayKey && !S.moved[S.visitor.id]) { const vv = VILL.find(v => v.id === S.visitor.id); lines.push((S.vill[vv.id].met ? vv.name + ' is' : 'Someone new is') + ' visiting the plaza today!'); }
+  const bd = RES().find(v => isBday(v)); if (bd) lines.push('It\'s ' + bd.name + '\'s birthday today!');
   if (playerBday()) lines.push('Happy birthday, ' + S.name + '!');
   const unread = S.mail.filter(m => !m.read).length; if (unread) lines.push('You have ' + unread + ' new letter' + (unread > 1 ? 's' : '') + '.');
   lines.push(pick(['Fresh stock at Bramble & Co. today.', 'New shells washed up on the beach.', 'There are new Cove Tasks on your Cove Pad.', 'Fossils have been spotted around the island.']));

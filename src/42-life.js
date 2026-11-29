@@ -27,12 +27,13 @@ function refreshNpcs(force) {
   const keep = {}; for (const n of G.npcs) keep[n.id] = n;
   const out = [];
   if (G.room === 'out') {
-    for (const v of VILL) {
+    for (const v of RES()) {
       if (villWhere(v) !== 'out') continue;
       if (keep[v.id] && !force) { out.push(keep[v.id]); continue; }
       const an = villAnchor(v, R), [x, y] = nearWalk(an[0], an[1], R);
       out.push(mkNpc({ id: v.id, v, name: v.name, c: villChar(v), x: (x + 0.5) * TS, y: (y + 0.7) * TS, ax: an[0], ay: an[1], pitch: v.pitch }));
     }
+    if (visitorHere()) { const v = VILL.find(x => x.id === S.visitor.id), [x, y] = nearWalk(PLAZA.x + 3, PLAZA.y - 2, R); out.push(keep[v.id] && !force ? keep[v.id] : mkNpc({ id: v.id, v, visitor: true, name: v.name, c: villChar(v), x: (x + 0.5) * TS, y: (y + 0.7) * TS, still: true, pitch: v.pitch })); }
     if (wrenHere()) { const [x, y] = nearWalk(PLAZA.x - 3, PLAZA.y + 3, R); out.push(keep.wren && !force ? keep.wren : mkNpc({ id: 'wren', staff: 'wren', name: 'Wren', c: staffChar('wren'), x: (x + 0.5) * TS, y: (y + 0.7) * TS, still: true, pitch: STAFF.wren.pitch })); }
     if (festivalActive()) { out.push(keep.hazel && !force ? keep.hazel : mkNpc({ id: 'hazel', staff: 'hazel', name: 'Hazel', c: staffChar('hazel'), x: (PLAZA.x + 2.5) * TS, y: (PLAZA.y + 3.7) * TS, still: true, pitch: STAFF.hazel.pitch })); }
   } else {
@@ -49,7 +50,7 @@ function npcSolid(n, x, y) {
 }
 function updateNpcs(dt) {
   G.npcT -= dt;
-  if (G.npcT <= 0 && G.room === 'out') { G.npcT = 15; const want = VILL.filter(v => villWhere(v) === 'out').length + (wrenHere() ? 1 : 0) + (festivalActive() ? 1 : 0); if (want !== G.npcs.length) refreshNpcs(false); }
+  if (G.npcT <= 0 && G.room === 'out') { G.npcT = 15; const want = RES().filter(v => villWhere(v) === 'out').length + (visitorHere() ? 1 : 0) + (wrenHere() ? 1 : 0) + (festivalActive() ? 1 : 0); if (want !== G.npcs.length) refreshNpcs(false); }
   const p = G.p;
   for (const n of G.npcs) {
     n.t += dt;
@@ -57,7 +58,7 @@ function updateNpcs(dt) {
     const dp = dist(n.x, n.y, p.x, p.y);
     if (n.talk) { n.walk = -1; faceTo(n, p.x, p.y); continue; }
     if (n.sleeping) { n.walk = -1; if (!n.emote) { n.emote = 'zzz'; n.emT = 99; } continue; }
-    if (n.v && !n.greeted && dp < 200 && Math.random() < dt * 0.8) { n.greeted = true; n.emote = S.vill[n.id].met ? (S.req[n.id] && !S.req[n.id].done ? 'idea' : 'note') : '!'; n.emT = 2.2; if (n.emote === '!') sfx('blip'); }
+    if (n.v && !n.greeted && dp < 200 && Math.random() < dt * 0.8) { n.greeted = true; n.emote = n.visitor ? (S.visitor && S.visitor.agreed ? 'heart' : S.vill[n.id].met ? 'idea' : '!') : S.vill[n.id].met ? (S.req[n.id] && !S.req[n.id].done ? 'idea' : 'note') : '!'; n.emT = 2.2; if (n.emote === '!') sfx('blip'); }
     if (n.still) { n.walk = -1; if (dp < 260) faceTo(n, p.x, p.y); else n.dir = 0; continue; }
     if (n.tx == null) {
       n.wait -= dt; n.walk = -1;

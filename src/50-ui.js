@@ -311,11 +311,11 @@ function openList(title, rows, o) {
 }
 
 // ---- big item cards ----
-function banner(id, title, quote, first) {
-  if (G.p) G.p.hold = id;
+function banner(id, title, quote, first, art) {
+  if (G.p) G.p.hold = art ? null : id;
   if (first) setTimeout(() => sfx('sparkle'), 200);
   return modal({
-    kind: 'banner', id, title, quote, first,
+    kind: 'banner', id, title, quote, first, art,
     update() { if (this.t > 0.5 && (tap('A') || tap('B'))) { sfx('close'); if (G.p) G.p.hold = null; this.done(); } },
     draw(t) {
       const e = Math.min(1, this.t / 0.35), pop = 1 + Math.sin(e * Math.PI) * 0.18;
@@ -325,7 +325,7 @@ function banner(id, title, quote, first) {
       for (let i = 0; i < 14; i++) { ctx.rotate(Math.PI / 7); ctx.fillStyle = i % 2 ? '#fff3b0' : '#ffd66a'; poly([0, 0, -50, -360, 50, -360]); ctx.fill(); }
       ctx.restore();
       ctx.fillStyle = 'rgba(255,255,255,0.9)'; circ(cx, cy, 160 * e); ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = '#ffc860'; ctx.stroke();
-      ctx.save(); ctx.translate(cx, cy + Math.sin(t * 3) * 8); ctx.scale(pop * e, pop * e); drawIcon(this.id, 0, 0, 250, t); ctx.restore();
+      ctx.save(); ctx.translate(cx, cy + Math.sin(t * 3) * 8); ctx.scale(pop * e, pop * e); if (this.art) this.art(t); else drawIcon(this.id, 0, 0, 250, t); ctx.restore();
       if (this.first) { ctx.save(); ctx.translate(cx + 150, cy - 130); ctx.rotate(0.25); rr(-80, -32, 160, 64, 20); ctx.fillStyle = '#ff5a7a'; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = OUT; ctx.stroke(); text('NEW!', 0, 2, 40, '#fff', 'center', 900); ctx.restore(); }
       const lines = wrapText(this.title, 1500, 66, 900);
       lines.forEach((l, k) => text(l, cx, 620 + k * 76, 66, '#fff', 'center', 900, OUT, 12));

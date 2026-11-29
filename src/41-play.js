@@ -122,6 +122,7 @@ function doorAt(tx, ty) { for (const b of BUILD) if (b.dx === tx && b.dy === ty)
 function tryEnter(b) {
   if (G.trans) return;
   if (b.id === 'store' && !storeOpen()) { sfx('error'); toast('Bramble & Co. is closed. It opens 8 AM to 10 PM.', 'info'); return; }
+  if (b.kind === 'vhouse' && lotState(b)) { sfx('back'); toast(lotState(b) === 'sold' ? 'SOLD! Someone new moves in here tomorrow.' : 'An empty lot. Maybe a visitor in the plaza will want to live here someday!', 'info'); return; }
   if (b.kind === 'vhouse') {
     const v = VILL.find(x => x.id === b.vid), st = villWhere(v);
     if (st === 'sleep') { sfx('back'); toast('Shh... ' + v.name + ' is fast asleep. Zzz...', 'info'); return; }
@@ -203,7 +204,7 @@ function aTarget() {
     if (pr.t === 'sign') return { k: 'sign', label: 'Read sign' };
     if (pr.t === 'oak') return { k: 'oak', label: 'Look at the great oak' };
   }
-  const b = doorAt(x, y); if (b) return { k: 'door', b, label: 'Go inside ' + b.name };
+  const b = doorAt(x, y); if (b) return { k: 'door', b, label: lotState(b) ? 'Read the sign' : 'Go inside ' + b.name };
   if (G.star && G.star.t < 1.2 && !G.star.wished) return { k: 'wish', label: 'Make a wish!' };
   return null;
 }
