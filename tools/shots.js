@@ -18,12 +18,13 @@ const driver = `
     plaza: [2026, 6, 15, 10, 30], beach: [2026, 7, 8, 13], movecode: [2026, 7, 8, 13], movekbd: [2026, 7, 8, 13], river: [2026, 7, 8, 13], autumn: [2026, 10, 24, 17, 15], winter: [2026, 1, 15, 19, 30],
     rain: [2026, 6, 16, 14], spring: [2026, 4, 5, 11], fireworks: [2026, 8, 2, 20, 40], lights: [2026, 12, 18, 18, 30],
     store: [2026, 6, 15, 10], museum: [2026, 6, 15, 10], home: [2026, 6, 15, 10], pad: [2026, 6, 15, 10],
-    talk: [2026, 6, 15, 10, 30], visitor: [2026, 6, 15, 10, 30], visitorask: [2026, 6, 15, 10, 30], lot: [2026, 6, 15, 16, 30], newnbrs: [2026, 6, 15, 11], newtalk: [2026, 6, 15, 11], pockets: [2026, 6, 15, 10], log: [2026, 6, 15, 10], intro: [2026, 6, 15, 9]
+    talk: [2026, 6, 15, 10, 30], visitor: [2026, 6, 15, 10, 30], visitorask: [2026, 6, 15, 10, 30], lot: [2026, 6, 15, 16, 30], newnbrs: [2026, 6, 15, 11], newtalk: [2026, 6, 15, 11], pockets: [2026, 6, 15, 10], log: [2026, 6, 15, 10], intro: [2026, 6, 15, 9],
+    pet: [2026, 12, 15, 11], puppy: [2026, 12, 15, 11], snow: [2026, 12, 15, 11], hide: [2026, 12, 15, 11], dishes: [2026, 12, 15, 11]
   }[s] || [2026, 6, 15, 10];
   at.apply(null, SC);
   if (s === 'winter') A.CLK.forceWx = 'rain';
   if (s === 'rain') A.CLK.forceWx = 'rain';
-  if (/^(newnbrs|newtalk|lot|visitor|visitorask)$/.test(s)) A.CLK.forceWx = 'sun';
+  if (/^(newnbrs|newtalk|lot|visitor|visitorask|pet|puppy|snow|hide|dishes)$/.test(s)) A.CLK.forceWx = 'sun';
   if (s === 'title' || s === 'titlenight') return;
   if (s === 'creator') { setTimeout(function () { A.creator(); }, 300); return; }
   setTimeout(function () {
@@ -59,6 +60,22 @@ const driver = `
         if (s === 'visitorask') { var k = 0, iv2 = setInterval(function () { var t = G.ui[G.ui.length - 1]; if (t && t.opts) { clearInterval(iv2); return; } key('Space'); if (++k > 30) clearInterval(iv2); }, 260); }
       }, 600);
     }
+    if (/^(pet|puppy|snow|hide|dishes)$/.test(s)) A.S.pet = { kind: s === 'puppy' ? 'dog' : 'cat', coat: s === 'puppy' ? 2 : 0, name: 'Mochi', bond: 3, findDay: A.TM.dayKey };
+    if (s === 'pet' || s === 'puppy') { place(28.5, 36, 3); setTimeout(function () { if (G.pet) { G.pet.x = G.p.x + 100; G.pet.y = G.p.y + 6; G.pet.face = -1; G.pet.sitT = s === 'pet' ? 3 : 0; } }, 700); }
+    if (s === 'snow') {
+      place(24.5, 36.6, 3);
+      for (var x = 19; x < 30; x++) A.S.paths[38 * 80 + x] = x < 23 ? 'stone' : x < 26 ? 'brick' : 'dirt';
+      G.pathsFor = null;
+      A.setObj(27, 35, { t: 'snowball', sz: 2.4 }); A.setObj(29, 36, { t: 'snowball', sz: 1 });
+      A.setObj(21, 35, { t: 'snowman', body: 4.6, head: 3, name: 'Pebble', scarf: '#e0483c', day: A.TM.dayKey });
+    }
+    if (s === 'hide') setTimeout(function () {
+      var m = G.npcs.filter(function (n) { return n.v && !n.visitor; });
+      A.hideStart(m[0], m.slice(1, 3));
+      var h = G.hide.list[G.hide.list.length - 1]; h.x = Math.floor(G.p.x / A.TS) + 3; h.y = Math.floor(G.p.y / A.TS) - 1; h.how = 'bush'; A.hideApply();
+      G.hide.t = 134;
+    }, 700);
+    if (s === 'dishes') { ['smoothie', 'fruitpie', 'chowder', 'snowcone', 'flowertea', 'grilledfish', 'acorncookie', 'pumpkinsoup', 'pathkit'].forEach(function (id) { A.giveItem(id, 1); }); setTimeout(function () { A.openPockets(); }, 400); }
     if (s === 'lot') { A.S.moveIn = { id: 'tansy', day: A.TM.dayKey }; place(42, 31.2, 1); }
     if (s === 'newnbrs' || s === 'newtalk') {
       NCIDS.forEach(function (id) { A.S.moved[id] = A.TM.dayKey; A.S.vill[id].met = true; });

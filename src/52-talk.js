@@ -64,6 +64,7 @@ async function talkTo(n) {
   const v = n.v, vs = S.vill[v.id], L = LINES[v.pers];
   const other = pick(RES().filter(x => x.id !== v.id)).name;
   const F = s => fillT(s, { cp: v.cp, v: other });
+  if (n.hiding && G.hide) { await hideFound(n); return; }
   if (n.sleeping) { await say('', v.name + ' is fast asleep... Zzz. Better let them rest.'); return; }
   if (!vs.met) {
     vs.met = true; vs.fr += 2; emote(n, '!');
@@ -88,6 +89,7 @@ async function talkTo(n) {
     const r = S.req[v.id];
     const opts = [['Let\'s chat!', 'chat'], ['I have a gift for you', 'gift']];
     if (r && !r.done) opts.push([r.asked ? 'About your request...' : 'Need anything?', 'req']);
+    if (hideHostToday(v)) opts.push(['Want to play hide-and-seek?', 'hide']);
     opts.push(['See you later!', 'bye']);
     const k = await choose(n, F(pick(['What\'s up, {p}?', 'Anything on your mind, {p}?', 'Yes, {p}? {cp}!'])), opts.map(o => o[0]), { cancel: opts.length - 1 });
     const act = opts[k][1];
@@ -95,6 +97,7 @@ async function talkTo(n) {
     if (act === 'chat') await villChat(n, v, vs, F, L);
     if (act === 'gift') await villGift(n, v, vs, F);
     if (act === 'req') await villRequest(n, v, vs, F, r);
+    if (act === 'hide') { await hideInvite(n, v, F); if (G.hide) return; }
   }
 }
 
@@ -120,6 +123,7 @@ async function villChat(n, v, vs, F, L) {
 function giftLevel(v, id) {
   const it = IT[id]; if (!it) return 'meh';
   if (isBday(v)) return 'love';
+  if (it.cat === 'dish') return 'love';
   const cat = it.cat === 'fossilU' ? 'fossil' : it.cat;
   if (v.likes.includes(cat)) return 'love';
   if (id === 'weeds' || id === 'branch' || (sellPrice(id) || it.price || 0) < 100) return 'meh';
@@ -240,6 +244,8 @@ async function juniperTalk(n) {
     const opts = [];
     if (S.loan > 0) opts.push(['Pay my home loan', 'pay']);
     else if (S.houseLv < 3) opts.push(['I want a bigger house!', 'grow']);
+    if (!S.pet) opts.push(['I\'d like to adopt a pet!', 'pet']);
+    if (S.news12 && !hasPathKit()) opts.push(['Could I have a path kit?', 'kit']);
     opts.push(['Today\'s Cove Tasks', 'tasks'], ['Paint my roof', 'roof'], ['Any tips?', 'tip'], ['That\'s all!', 'bye']);
     const k = await choose(n, 'What can I do for you?', opts.map(o => o[0]), { cancel: opts.length - 1 });
     const a = opts[k][1];
@@ -249,6 +255,8 @@ async function juniperTalk(n) {
     if (a === 'tasks') await showTasks(n);
     if (a === 'roof') await paintRoof(n);
     if (a === 'tip') await say(n, pick(TIPS));
+    if (a === 'pet') await adoptPet(n);
+    if (a === 'kit') { giveItem('pathkit', 1); await itemCard('pathkit', 'Juniper gave you a path kit!', 'Hold it, face open grass and press X.'); }
   }
 }
 async function payLoan(n) {

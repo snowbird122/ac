@@ -1,12 +1,12 @@
 // ===== World: island map, objects, buildings, daily reset, weather =====
 const MW = 80, MH = 64;
-const T_GRASS = 0, T_SAND = 1, T_RIVER = 2, T_POND = 3, T_SEA = 4, T_PATH = 5, T_BRIDGE = 6, T_ROCK = 7, T_FOREST = 8, T_DIRT = 9, T_PIER = 10;
+const T_GRASS = 0, T_SAND = 1, T_RIVER = 2, T_POND = 3, T_SEA = 4, T_PATH = 5, T_BRIDGE = 6, T_ROCK = 7, T_FOREST = 8, T_DIRT = 9, T_PIER = 10, T_BRICK = 11;
 const TER = new Uint8Array(MW * MH);
 const BLK = new Uint8Array(MW * MH);
 function ter(x, y) { return (x < 0 || y < 0 || x >= MW || y >= MH) ? T_SEA : TER[y * MW + x]; }
 const isWaterT = t => t === T_RIVER || t === T_POND || t === T_SEA;
 function isWater(x, y) { return isWaterT(ter(x, y)); }
-function isLandT(t) { return t === T_GRASS || t === T_SAND || t === T_PATH || t === T_DIRT || t === T_BRIDGE || t === T_PIER; }
+function isLandT(t) { return t === T_GRASS || t === T_SAND || t === T_PATH || t === T_DIRT || t === T_BRIDGE || t === T_PIER || t === T_BRICK; }
 function riverCX(y) { return 46 + 5 * Math.sin(y * 0.08) + 2 * Math.sin(y * 0.21); }
 function riverHalf(y) { return 1.55 + (y > 46 ? (y - 46) * 0.35 : 0); }
 function shoreY(x) { return 57 + Math.round(1.2 * Math.sin(x * 0.21) + 0.8 * Math.sin(x * 0.5 + 1)); }
@@ -107,7 +107,7 @@ function objAt(x, y) { return OBJ.get(y * MW + x) || null; }
 function setObj(x, y, o) { if (o) { o.x = x; o.y = y; OBJ.set(y * MW + x, o); } else OBJ.delete(y * MW + x); markDirty(x, y); }
 let _dirtyHook = null;
 function markDirty(x, y) { if (_dirtyHook) _dirtyHook(x, y); }
-function blocksObj(o) { return !!o && (o.t === 'tree' && o.st >= 2 || o.t === 'rock' || o.t === 'furn' && !IT[o.id]?.floor); }
+function blocksObj(o) { return !!o && (o.t === 'tree' && o.st >= 2 || o.t === 'rock' || o.t === 'furn' && !IT[o.id]?.floor || o.t === 'snowball' || o.t === 'snowman'); }
 function walkable(x, y) {
   const t = ter(x, y); if (!isLandT(t)) return false;
   if (BLK[y * MW + x]) return false;
@@ -299,6 +299,7 @@ function dailySpawns(first) {
   S.tasks = makeTasks(R);
   S.talked = {}; S.gifted = {}; S.festDone = S.festDone && S.festDone.day === TM.dayKey ? S.festDone : { day: TM.dayKey, n: 0 };
   S.daily = { balloons: 0, rockHits: {}, moneyDug: false, wren: {} };
+  extrasDaily(R);
   queueMail(R, first);
   S.morningCard = !first;
 }

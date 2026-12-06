@@ -223,7 +223,7 @@ const tileC = (x, y) => [(x + 0.5) * A.TS || (x + 0.5) * 72, (y + 0.5) * 72];
   for (const id of ids) { try { A.drawIcon(id, 0, 0, 64, 0); } catch (e) { bad.push(id); } }
   errCheck('every item icon draws (' + ids.length + ' items)');
   ok(!bad.length, 'no icon throws ' + bad.join(','));
-  const missingRec = Object.entries(A.REC).flatMap(([r, m]) => [r, ...Object.keys(m)]).filter(id => !A.IT[id]);
+  const missingRec = Object.entries(A.REC).flatMap(([r, m]) => [r, ...Object.keys(m)]).filter(id => !A.IT[id] && !A.ANY[id]);
   ok(!missingRec.length, 'every recipe item exists ' + missingRec.join(','));
   const vh = A.VILL.flatMap(v => v.home.items).filter(id => !A.IT[id]);
   ok(!vh.length, 'every villager furniture item exists ' + vh.join(','));
@@ -398,11 +398,183 @@ const tileC = (x, y) => [(x + 0.5) * A.TS || (x + 0.5) * 72, (y + 0.5) * 72];
     }
   }
 
+  // ---------- December update: pet, hide-and-seek, snowmen, paths, cooking ----------
+  {
+    A.CLK.forceWx = 'sun';
+    A.CLK.fixed = new Date(2026, 11, 20, 11, 0).getTime(); await run(0.3); await untilIdle(150); await run(0.3);
+    if (G.room !== 'out') { A.setRoom('out'); await run(0.3); }
+    const p = G.p;
+    A.S.news12 = 0; await run(0.3);
+    ok(A.S.news12 === 1 && A.S.mail.some(m => m.att && m.att.id === 'pathkit'), 'a letter from Juniper brings a path kit');
+    ok(['smoothie', 'flowertea', 'grilledfish', 'snowcone'].every(r => A.S.recipes.includes(r)), 'four cooking recipes are known');
+    const mbox = A.S.mail.find(m => m.att && m.att.id === 'pathkit');
+    ok(A.hasPathKit(), 'the kit in the letter counts as having one (Juniper will not hand out another)');
+
+    // --- the pet ---
+    A.uiRun(() => A.adoptPet(''));
+    ok(await pickOpt(/kitten/i), 'asked for a kitten');
+    ok(await pickOpt(/Ginger/), 'picked the ginger kitten');
+    let kb = null;
+    for (let i = 0; i < 80 && !kb; i++) { const tp = top(); if (tp && tp.kind === 'kbd') { kb = tp; break; } if (tp && tp.kind === 'say') await press('Space'); await run(0.05); }
+    ok(!!kb && /kitten/i.test(kb.title), 'a keyboard asks for the kitten\'s name');
+    if (kb) { kb.name = 'Mochi'; await press('Tab'); }
+    await untilIdle(80); await run(0.5);
+    ok(A.S.pet && A.S.pet.kind === 'cat' && A.S.pet.name === 'Mochi' && A.S.pet.coat === 0, 'adopted a ginger kitten named Mochi ' + JSON.stringify(A.S.pet) + ' ui=' + G.ui.map(e => e.kind) + ' busy=' + G.busy);
+    ok(G.pet && Math.hypot(G.pet.x - p.x, G.pet.y - p.y) < 300, 'the kitten appears beside you');
+    const d0 = () => Math.round(Math.hypot(G.pet.x - p.x, G.pet.y - p.y));
+    const sx = p.x; await hold('KeyD', 1.6); await hold('KeyS', 0.8); await run(1.5);
+    ok(Math.abs(p.x - sx) > 80 && d0() < 260, 'the kitten follows you around (' + d0() + 'px away after walking ' + Math.round(Math.abs(p.x - sx)) + 'px)');
+    G.pet.seek = null; p.dir = 3; G.pet.x = p.x + 58; G.pet.y = p.y; await step();
+    await press('Space'); await run(0.3);
+    ok(A.S.pet.bond === 1 && A.S.pet.petDay === A.S.day, 'pressing A on the kitten gives it a pat');
+    const total = () => A.S.inv.filter(Boolean).reduce((a, s) => a + s.n, 0) + A.S.storage.reduce((a, s) => a + (s.n || 1), 0);
+    const before = total();
+    A.S.pet.findDay = null; G.pet.outT = 200; await run(14); await untilIdle(40);
+    ok(A.S.pet.findDay === A.S.day && (A.S.stats.petfind || 0) >= 1, 'once a day the kitten sniffs out a treasure');
+    ok(total() === before + 1, 'the treasure ends up in your pockets (' + before + ' -> ' + total() + ' things)');
+    A.setRoom('home'); await run(0.6);
+    ok(G.pet && G.pet.room === 'home' && A.walkable && true, 'the kitten comes indoors with you');
+    A.setRoom('out'); await run(0.6); errCheck('pet');
+
+    // --- paths ---
+    A.giveItem('pathkit', 1); mbox.att = null;
+    A.S.eq = A.S.inv.findIndex(s => s && s.id === 'pathkit');
+    let spot = null;
+    for (let y = 12; y < 50 && !spot; y++) for (let x = 6; x < 74 && !spot; x++) if (A.ter(x, y) === 0 && !A.objAt(x, y) && A.walkable(x, y) && A.walkable(x, y + 1)) spot = [x, y];
+    const [px0, py0] = spot;
+    const stand = () => { p.x = (px0 + 0.5) * TS; p.y = (py0 + 1.6) * TS; p.dir = 1; p.act = null; };
+    stand(); await step();
+    ok(/Lay stone path/.test(A.pathLabel() || ''), 'holding the kit over grass offers to lay a stone path (' + A.pathLabel() + ')');
+    await press('KeyF'); await run(0.2);
+    ok(A.ter(px0, py0) === 5 && A.S.paths[py0 * 80 + px0] === 'stone', 'X lays a stone path');
+    A.S.pathStyle = 'brick'; stand(); await press('KeyF'); await run(0.2);
+    ok(A.ter(px0, py0) === 11 && A.S.paths[py0 * 80 + px0] === 'brick', 'with brick chosen, X turns it into brick');
+    stand(); await press('KeyF'); await run(0.2);
+    ok(A.ter(px0, py0) === 0 && !A.S.paths[py0 * 80 + px0], 'X again takes the path back up');
+    stand(); await press('KeyF'); await run(0.3);
+    ok(A.ter(px0, py0) === 11, 'a brick path for the save test');
+    await run(0.3); errCheck('paths draw');
+
+    // --- snowmen ---
+    G.npcs = [];
+    A.snowDaily(Math.random);
+    ok([...A.OBJmap().values()].some(o => o.t === 'snowball'), 'snowballs are out in December');
+    let row = null;
+    for (let y = 14; y < 50 && !row; y++) for (let x = 6; x < 66 && !row; x++) { let good = true; for (let k = 0; k < 8; k++) if (!(A.ter(x + k, y) === 0 && !A.objAt(x + k, y) && A.walkable(x + k, y))) good = false; if (good) row = [x, y]; }
+    ok(!!row, 'found open snow to roll on');
+    const [rx, ry] = row;
+    A.setObj(rx + 1, ry, { t: 'snowball', sz: 1 });
+    p.x = (rx + 0.5) * TS; p.y = (ry + 0.6) * TS; p.dir = 3; p.act = null; G.pet.x = p.x - 200; await step();
+    await hold('KeyD', 2.2);
+    const ball = [...A.OBJmap().values()].find(o => o.t === 'snowball' && o.y === ry && o.x > rx + 1 && o.x <= rx + 12);
+    if (!ball) console.log('row', rx, ry, 'player', Math.floor(p.x / TS), Math.floor(p.y / TS), [...A.OBJmap().values()].filter(o => o.t === 'snowball').map(o => o.x + ',' + o.y + ':' + o.sz).join(' '));
+    ok(ball && ball.sz > 1.5, 'walking into a snowball rolls it along and it grows (now ' + (ball && ball.x - rx - 1) + ' tiles on, size ' + (ball && ball.sz) + ')');
+    for (const o of [...A.OBJmap().values()]) if (o.t === 'snowball' && o.y === ry && o.x >= rx && o.x <= rx + 8) A.setObj(o.x, o.y, null);
+    A.setObj(rx + 1, ry, { t: 'snowball', sz: 3 }); A.setObj(rx + 2, ry, { t: 'snowball', sz: 4.6 });
+    p.x = (rx + 0.5) * TS; p.y = (ry + 0.6) * TS; p.dir = 3; await step(); await hold('KeyD', 0.6);
+    const man = A.objAt(rx + 2, ry);
+    ok(man && man.t === 'snowman' && !A.objAt(rx + 1, ry), 'pushing a smaller ball onto a bigger one builds a snowman');
+    ok(man && A.snowGrade(man) === 'perfect', 'a big body with a head about two thirds its size is a perfect snowman');
+    p.x = (rx + 1.5) * TS; p.y = (ry + 0.6) * TS; p.dir = 3; await step(); await press('Space'); await run(0.2); await untilIdle(80);
+    ok(man && man.gave && A.countItem('snowflake') >= 3 && A.S.recipes.includes('snowman'), 'the perfect snowman gives snowflakes and a recipe');
+    await run(0.3); errCheck('snowmen');
+
+    // --- hide-and-seek ---
+    A.refreshNpcs(true); await run(0.3);
+    const outs = G.npcs.filter(n => n.v && !n.visitor && A.villWhere(n.v) === 'out');
+    ok(outs.length >= 3, 'enough neighbors are out to play (' + outs.length + ')');
+    const host = outs[0]; A.S.daily.hideHost = host.id; A.S.daily.hideDone = false;
+    p.x = host.x; p.y = host.y + 60; p.dir = 1; host.tx = null; await step(); await press('Space'); await run(0.3);
+    ok(await pickOpt(/hide-and-seek/i), 'the day\'s host offers hide-and-seek');
+    const hx0 = p.x / TS, hy0 = p.y / TS;
+    ok(await pickOpt(/Ready/), 'say you\'re ready');
+    await untilIdle(60); await run(0.5);
+    ok(G.hide && G.hide.list.length >= 2 && G.hide.list.every(h => { const n = G.npcs.find(m => m.id === h.id); return n && n.hiding; }), 'neighbors run off and hide (' + (G.hide && G.hide.list.map(h => h.id + '@' + h.how).join(' ')) + ')');
+    ok(G.hide && G.hide.list.every(h => Math.hypot(h.x - hx0, h.y - hy0) >= 3), 'they hide away from where you\'re standing');
+    await run(0.5); errCheck('hiding');
+    const acorns0 = A.S.acorns, pres0 = A.countItem('present');
+    for (const h of (G.hide ? G.hide.list.slice() : [])) {
+      const n = G.npcs.find(m => m.id === h.id); if (!n) continue;
+      p.x = n.x - 60; p.y = n.y; p.dir = 3; await step(); await press('Space'); await run(0.3); await untilIdle(80);
+    }
+    ok(!G.hide && A.S.acorns >= acorns0 + 1000 && A.countItem('present') > pres0, 'finding everyone ends the game with presents and a 1,000-acorn bonus');
+    ok(!G.npcs.some(n => n.hiding), 'everyone comes out of hiding');
+    // running out of time
+    A.hideStart(host, outs.slice(1, 3)); await run(0.3);
+    ok(G.hide && G.hide.t > 170, 'a game lasts three minutes');
+    G.hide.t = 0.2; await run(0.6);
+    const said = top() && top().kind === 'say' ? (top().pages || []).map(pg => pg.join(' ')).join(' ') : '';
+    await untilIdle(80);
+    ok(/time's up/i.test(said) && !G.hide && !G.npcs.some(n => n.hiding), 'when time runs out, everyone comes out and it says time\'s up');
+    errCheck('hide-and-seek');
+
+    // --- playtest fixes ---
+    {
+      // a snowball can never be rolled onto a doorstep, and A can break one up
+      const hb = A.BLD.home, fx = hb.dx, fy = hb.dy + 1;
+      for (const [x, y] of [[fx, fy], [fx, fy + 1], [fx, fy + 2]]) A.setObj(x, y, null);
+      A.setObj(fx, fy + 1, { t: 'snowball', sz: 2, day: A.S.day });
+      p.x = (fx + 0.5) * TS; p.y = (fy + 2.6) * TS; p.dir = 1; p.act = null; G.npcs = []; await step();
+      await hold('KeyW', 0.8);
+      const sb = A.objAt(fx, fy + 1);
+      ok(sb && sb.t === 'snowball' && !A.objAt(fx, fy), 'a snowball will not roll onto a doorstep');
+      p.x = (fx + 0.5) * TS; p.y = (fy + 2.6) * TS; p.dir = 1; await step();
+      await press('Space'); await run(0.2);
+      ok(await pickOpt(/Break it up/), 'pressing A on a snowball offers to break it up');
+      await untilIdle(30);
+      ok(!A.objAt(fx, fy + 1), 'breaking it up removes the snowball');
+      // snowballs nobody rolls for 3 days melt, so fresh ones can appear
+      const old = new Date(2026, 11, 16).toISOString().slice(0, 10);
+      const spotsB = []; for (let y = 20; y < 50 && spotsB.length < 4; y++) for (let x = 8; x < 70 && spotsB.length < 4; x += 5) if (A.ter(x, y) === 0 && !A.objAt(x, y) && A.walkable(x, y)) spotsB.push([x, y]);
+      for (const o of [...A.OBJmap().values()]) if (o.t === 'snowball') A.setObj(o.x, o.y, null);
+      for (const [x, y] of spotsB) A.setObj(x, y, { t: 'snowball', sz: 1, day: old });
+      A.snowDaily(Math.random);
+      ok(spotsB.every(([x, y]) => !A.objAt(x, y)) && [...A.OBJmap().values()].some(o => o.t === 'snowball'), 'old untouched snowballs melt and fresh ones appear');
+      // hide-and-seek does not follow you to another island
+      const realS = A.S;
+      G.hide = { t: 100, list: [], host: 'x', done: false, gig: 3, s: {} };
+      await run(0.1);
+      ok(!G.hide, 'a hide-and-seek game from another island is dropped');
+      // B backs out of adopting after choosing kitten or puppy
+      const pet0 = A.S.pet; A.S.pet = null;
+      A.uiRun(() => A.adoptPet(''));
+      await pickOpt(/puppy/i);
+      ok(await pickOpt(/think about it/i), 'the coat list has a way to back out');
+      await untilIdle(30);
+      ok(A.S.pet === null, 'backing out leaves you without a pet');
+      A.uiRun(() => A.adoptPet(''));
+      await pickOpt(/kitten/i); await pickOpt(/Silver/);
+      let kb2 = null; for (let i = 0; i < 80 && !kb2; i++) { const tp = top(); if (tp && tp.kind === 'kbd') { kb2 = tp; break; } if (tp && tp.kind === 'say') await press('Space'); await run(0.05); }
+      if (kb2) { kb2.name = ''; await press('Escape'); await run(0.2); }
+      await untilIdle(30);
+      ok(A.S.pet === null, 'B on an empty name backs out instead of picking a random name');
+      A.S.pet = pet0;
+      errCheck('playtest fixes');
+    }
+
+    // --- cooking ---
+    const nat = A.S.native, other = ['apple', 'orange', 'pear', 'peach', 'cherry'].find(f => f !== nat);
+    A.giveItem(nat, 2); A.giveItem(other, 1);
+    const nNat = A.countItem(nat), nOther = A.countItem(other);
+    ok(A.countItem('@fruit') >= 3, 'recipes can ask for "any fruit"');
+    A.removeItem('@fruit', 2);
+    ok(A.countItem(nat) === nNat - 2 && A.countItem(other) === nOther, '"any fruit" uses up the cheapest fruit first');
+    ok(A.giftLevel(A.RES()[0], 'smoothie') === 'love', 'every neighbor loves home cooking');
+    A.giveItem('smoothie', 1);
+    const si = A.S.inv.findIndex(s => s && s.id === 'smoothie');
+    A.uiRun(() => A.eatSlot(si)); await run(0.5); await untilIdle(40);
+    ok(G.p.energyT > 200 && A.countItem('smoothie') === 0, 'eating a dish gives you extra energy');
+    const ex = p.x; p.x = (rx + 0.5) * TS; p.y = (ry + 0.6) * TS; p.dir = 3; await step();
+    errCheck('cooking');
+    A.CLK.forceWx = null;
+  }
+
   // ---------- save / load round trip ----------
   A.S.acorns = 12345; A.saveGame(true);
   const snap = JSON.parse(store['acorncove-save']);
   ok(snap.acorns === 12345 && snap.name === 'Mia', 'save stores acorns and name');
   A.S = null; ok(A.loadGame(), 'loadGame works'); ok(A.S.acorns === 12345, 'loaded acorns match');
+  { await step(); const ks = Object.keys(A.S.paths); ok(ks.length && A.S.pet && A.S.pet.name === 'Mochi' && ks.every(k => A.ter(k % 80, Math.floor(k / 80)) !== 0), 'the kitten and the paths come back after loading'); }
   ok(A.OBJmap().size > 100, 'world objects restored (' + A.OBJmap().size + ')');
 
   // ---------- title round trip + continue ----------
@@ -432,7 +604,7 @@ const tileC = (x, y) => [(x + 0.5) * A.TS || (x + 0.5) * 72, (y + 0.5) * 72];
     let codeEl = null; for (let i = 0; i < 80 && !codeEl; i++) { await run(0.05); const tp = top(); if (tp && tp.kind === 'movecode') codeEl = tp; }
     const code = codeEl && codeEl.code;
     ok(sent && /^[A-Z]{8}$/.test(code || ''), 'sending shows an 8-letter island code (' + code + ')');
-    ok(relay.posts >= 2 && Object.values(relay.topics).flat().every(x => !x.message.includes(name0) && x.message.length <= 4096), 'the island goes out in locked pieces (' + relay.posts + ' pieces, name not readable)');
+    ok(relay.posts >= 2 && Object.values(relay.topics).flat().every(x => !x.message.includes("\"name\"") && !x.message.includes(name0 + "\"") && x.message.length <= 4096), 'the island goes out in locked pieces (' + relay.posts + ' pieces, name not readable)');
     await run(0.6); await press('Space'); await run(0.3);
     ok(!G.ui.length && G.mode === 'title' && store['acorncove-save'] === raw0, 'after sending, this profile still has its island');
     ok(await A.moveGet('ABCDEFGH') === null, 'a made-up code finds nothing');

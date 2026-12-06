@@ -42,7 +42,7 @@ function blobLayer(x0, y0, x1, y1, member, color, r, dy) {
   }
 }
 function seaCol(x, y) { const d = clamp((y - shoreY(x) + 0.3) / 6, 0, 1); return d < 0.45 ? mix(SEA1, SEA2, d / 0.45) : mix(SEA2, SEA3, (d - 0.45) / 0.55); }
-const isGrassish = (x, y) => { const t = ter(x, y); return t === T_GRASS || t === T_PATH || t === T_DIRT || t === T_FOREST; };
+const isGrassish = (x, y) => { const t = ter(x, y); return t === T_GRASS || t === T_PATH || t === T_DIRT || t === T_FOREST || t === T_BRICK; };
 const isLandish = (x, y) => { const t = ter(x, y); return !isWaterT(t) && t !== T_BRIDGE && t !== T_PIER; };
 
 // ---- terrain chunk cache ----
@@ -112,6 +112,7 @@ function renderChunk(cx, cy) {
       ctx.strokeStyle = 'rgba(120,100,70,0.25)'; ctx.lineWidth = 2; ctx.stroke();
     }
   }
+  brickLayer(x0, y0, x1, y1);
   // dirt paths
   const isDirt = (x, y) => ter(x, y) === T_DIRT;
   blobLayer(x0, y0, x1, y1, isDirt, PAL.snow ? '#d6d9e2' : '#c69c66', 30, -8);

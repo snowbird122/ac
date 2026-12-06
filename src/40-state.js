@@ -18,13 +18,14 @@ function newState(o) {
     vill: {}, mail: [], mailFlags: {}, home: { wall: 'wplain', floor: 'fwood', items: [] }, objs: null, pos: null, room: 'out', wishes: 0, stock: null, req: {}, tasks: [], talked: {}, gifted: {},
     festDone: null, daily: {}, native: null, newHybrid: 0, morningCard: false, intro: 0, wardrobe: ['tee', o.top || 'tee'], swollen: false, played: 0, stampSeen: {},
     moved: {}, moveIn: null, visitor: null, nextVisit: null, newNeighbor: null, lotsClear: 1,
+    pet: null, paths: {}, pathStyle: 'stone', news12: 0,
   };
   for (const v of VILL) s.vill[v.id] = { fr: 0, met: false, thank: false, photo: false };
   return s;
 }
 
 // ---- pockets ----
-const STACK = { mat: 30, fruit: 10, shell: 10, mush: 10, seed: 10, flower: 10, sapling: 10, misc: 10 };
+const STACK = { dish: 10, mat: 30, fruit: 10, shell: 10, mush: 10, seed: 10, flower: 10, sapling: 10, misc: 10 };
 function maxStack(id) { const it = IT[id]; return it ? (STACK[it.cat] || 1) : 1; }
 function invSize() { return S.houseLv >= 1 ? 30 : 20; }
 function fixInv() { while (S.inv.length < invSize()) S.inv.push(null); }
@@ -38,8 +39,18 @@ function addItem(id, n, uses) {
   return n;
 }
 function canFit(id, n) { n = n || 1; const mx = maxStack(id); let room = 0; for (let i = 0; i < invSize(); i++) { const s = S.inv[i]; if (!s) room += mx; else if (s.id === id && mx > 1) room += mx - s.n; } return room >= n; }
-function countItem(id) { let n = 0; for (const s of S.inv) if (s && s.id === id) n += s.n; return n; }
-function removeItem(id, n) { n = n || 1; for (let i = invSize() - 1; i >= 0 && n > 0; i--) { const s = S.inv[i]; if (s && s.id === id) { const k = Math.min(n, s.n); s.n -= k; n -= k; if (s.n <= 0) clearSlot(i); } } }
+function countItem(id) { const c = anyCat(id); let n = 0; for (const s of S.inv) if (s && (c ? IT[s.id] && IT[s.id].cat === c : s.id === id)) n += s.n; return n; }
+function removeItem(id, n) {
+  n = n || 1;
+  const c = anyCat(id);
+  if (c) {
+    // 'any fruit' etc: use up the cheapest ones first
+    const sl = []; for (let i = 0; i < invSize(); i++) { const s = S.inv[i]; if (s && IT[s.id] && IT[s.id].cat === c) sl.push(i); }
+    sl.sort((a, b) => sellPrice(S.inv[a].id) - sellPrice(S.inv[b].id));
+    for (const i of sl) { if (n <= 0) break; const s = S.inv[i], k = Math.min(n, s.n); s.n -= k; n -= k; if (s.n <= 0) clearSlot(i); }
+    return;
+  }
+  for (let i = invSize() - 1; i >= 0 && n > 0; i--) { const s = S.inv[i]; if (s && s.id === id) { const k = Math.min(n, s.n); s.n -= k; n -= k; if (s.n <= 0) clearSlot(i); } } }
 function removeSlot(i, n) { const s = S.inv[i]; if (!s) return; s.n -= n || s.n; if (s.n <= 0) clearSlot(i); }
 function clearSlot(i) { S.inv[i] = null; if (S.eq === i) S.eq = -1; }
 function eqTool() { const s = S.eq >= 0 ? S.inv[S.eq] : null; return s && IT[s.id] && IT[s.id].cat === 'tool' ? s : null; }

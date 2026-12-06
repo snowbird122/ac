@@ -317,6 +317,8 @@ function morningCard() {
   if (wrenHere()) lines.push('Wren the traveling merchant is visiting the plaza!');
   if (S.newNeighbor) { const nv = VILL.find(v => v.id === S.newNeighbor); if (nv) lines.push(nv.name + ' the ' + nv.sp + ' just moved in! Go say hello.'); }
   if (S.visitor && S.visitor.day === TM.dayKey && !S.moved[S.visitor.id]) { const vv = VILL.find(v => v.id === S.visitor.id); lines.push((S.vill[vv.id].met ? vv.name + ' is' : 'Someone new is') + ' visiting the plaza today!'); }
+  { const hv = S.daily && RES().find(v => v.id === S.daily.hideHost); if (hv && !S.daily.hideDone) lines.push(hv.name + ' wants to play hide-and-seek today!'); }
+  if (TM.snowGround) lines.push('Fresh snowballs are waiting near the plaza. Roll them into snowmen!');
   const bd = RES().find(v => isBday(v)); if (bd) lines.push('It\'s ' + bd.name + '\'s birthday today!');
   if (playerBday()) lines.push('Happy birthday, ' + S.name + '!');
   const unread = S.mail.filter(m => !m.read).length; if (unread) lines.push('You have ' + unread + ' new letter' + (unread > 1 ? 's' : '') + '.');

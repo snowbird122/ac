@@ -16,6 +16,7 @@ function slotOptions(i) {
   const s = S.inv[i], it = IT[s.id], out = [], home = G.room === 'home', outside = G.room === 'out';
   const c = it.cat;
   if (c === 'tool') out.push(S.eq === i ? ['Put away', 'unequip'] : ['Hold it', 'equip']);
+  if (s.id === 'pathkit') out.push(['Choose path style', 'pathstyle']);
   if (it.edible) out.push(['Eat', 'eat']);
   if (c === 'fruit' || c === 'seed' || c === 'flower' || c === 'sapling') out.push(['Plant', 'plant']);
   if (c === 'furn') { if (home) out.push(['Place it here', 'place']); else if (outside && it.w === 1 && it.h === 1) out.push(['Place it outside', 'outdoor']); }
@@ -43,6 +44,7 @@ async function slotActions(i) {
     case 'equip': S.eq = i; sfx('select'); toast('You\'re holding the ' + it.name + '.', 'tool'); return 'close';
     case 'unequip': S.eq = -1; sfx('back'); return;
     case 'eat': return eatSlot(i);
+    case 'pathstyle': await pathStyleMenu(); return;
     case 'plant': return plantSlot(i) ? 'close' : undefined;
     case 'place': return placeFromSlot(i);
     case 'outdoor': return placeOutdoor(i) ? 'close' : undefined;
@@ -76,6 +78,7 @@ async function eatSlot(i) {
   }
   stat('eat');
   const lines = { apple: 'Crunchy and sweet!', orange: 'So juicy and bright!', pear: 'Soft and mellow. Yum!', peach: 'Fuzzy, sweet, perfect.', cherry: 'Tiny, tart, and tasty!', coconut: 'You cracked it open. Refreshing!' };
+  if (it.cat === 'dish') { G.p.energyT = 240; floatText(DISH_LINES[s.id] || 'Delicious!', '#fff4c0'); burst(G.p.x, G.p.y - 100, 'sparkle', 12, '#fff6a0'); toast('Full of energy! You walk and run faster for a few minutes.', 'info'); return 'close'; }
   floatText(lines[s.id] || 'Mmm, tasty!', '#fff4c0');
   if (it.cat === 'mush' && s.id === 'raremush') { await say('', 'You ate the golden mushroom! You feel like you could lift a whole tree...|...the feeling passes. Still, what a treat!'); }
   return 'close';

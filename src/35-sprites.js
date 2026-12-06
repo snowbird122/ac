@@ -280,6 +280,7 @@ function drawChar(c, x, y, dir, st) {
 function drawHeldTool(tool, st) {
   const g = tool.startsWith('g'), id = g ? tool.slice(1) : tool, metal = g ? '#ffcc3a' : '#b8c0c8', wood = '#a87040';
   ctx.lineCap = 'round';
+  if (id === 'pathkit') { line(0, 0, 0, -40, OUT, 8); line(0, 0, 0, -40, wood, 4); ctx.fillStyle = '#c8c0b0'; ctx.strokeStyle = OUT; ctx.lineWidth = 4; rr(-20, -66, 40, 28, 8); ctx.fill(); ctx.stroke(); return; }
   if (id === 'net') { line(0, 0, 0, -70, OUT, 8); line(0, 0, 0, -70, g ? '#ffcc3a' : wood, 4); ctx.strokeStyle = OUT; ctx.lineWidth = 6; circ(0, -88, 20); ctx.stroke(); ctx.strokeStyle = metal; ctx.lineWidth = 3; ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,0.45)'; circ(0, -88, 18); ctx.fill(); }
   else if (id === 'rod') { if (!st.fishing) { line(0, 0, 6, -80, OUT, 7); line(0, 0, 6, -80, g ? '#ffcc3a' : wood, 3.5); ctx.fillStyle = '#e04040'; circ(4, -8, 6); ctx.fill(); } else { line(0, 0, 50, -60, OUT, 7); line(0, 0, 50, -60, g ? '#ffcc3a' : wood, 3.5); } }
   else if (id === 'shovel') { line(0, 10, 0, -50, OUT, 8); line(0, 10, 0, -50, wood, 4); ctx.fillStyle = OUT; rr(-13, -78, 26, 32, 10); ctx.fill(); ctx.fillStyle = metal; rr(-10, -75, 20, 26, 8); ctx.fill(); }
@@ -413,6 +414,8 @@ function iconArt(it) {
   else if (cat === 'seed') { rr(-32, -38, 64, 78, 8); F('#e8d0a0'); ctx.fillStyle = '#c8a870'; ctx.fillRect(-32, -38, 64, 12); ctx.save(); ctx.translate(0, 36); ctx.scale(0.7, 0.7); ctx.drawImage(flowerSprite(it.sp, 'red', 3), -40, -88); ctx.restore(); }
   else if (cat === 'flower') { ctx.save(); ctx.scale(1.25, 1.25); ctx.drawImage(flowerSprite(it.sp, it.col, 3), -40, -60); ctx.restore(); }
   else if (cat === 'sapling') { rr(-26, 14, 52, 34, 8); F('#c8784a'); line(0, 14, 0, -20, '#7a5a3a', 6); ctx.fillStyle = it.fruit ? '#5ab04a' : it.id === 'pinesap' ? PINE.lf : '#6ac050'; circ(0, -28, 24); F(ctx.fillStyle); if (it.fruit) { ctx.fillStyle = FRUITS[it.fruit][0]; circ(-8, -24, 6); ctx.fill(); circ(10, -30, 6); ctx.fill(); } }
+  else if (cat === 'dish') dishIcon(it, F);
+  else if (cat === 'tool' && it.id === 'pathkit') pathKitIcon(F);
   else if (cat === 'tool') { ctx.save(); ctx.translate(-8, 40); ctx.rotate(0.5); drawHeldTool(it.id, {}); ctx.restore(); if (it.gold) { ctx.fillStyle = '#fff'; starPath(30, -36, 10, 4); ctx.fill(); } }
   else if (cat === 'furn') { furnIcon(it); }
   else if (cat === 'top') { ctx.save(); ctx.scale(1.3, 1.3); ctx.translate(0, 26); drawTopShape(it, 44, -50, -4, 0, 0); for (const s of [-1, 1]) { ctx.save(); ctx.translate(s * 22, -46); ctx.rotate(s * -0.6); rr(-7, -2, 14, 24, 6); F(it.sh === 'tank' ? 'rgba(0,0,0,0)' : it.c); ctx.restore(); } ctx.restore(); }

@@ -67,7 +67,7 @@ function hints(list, x, y, align) {
   for (const [b, s, gw, tw] of parts) { glyph(b, cx + gw / 2, y, 26); text(s, cx + gw + 12, y + 2, 34, '#fff', 'left', 800, OUT, 7); cx += gw + tw + 50; }
 }
 function heartsRow(x, y, n, max, sz) { for (let i = 0; i < max; i++) drawHeart(x + i * sz * 1.25, y, sz * 0.55, i < n ? '#ff5a8a' : 'rgba(120,90,70,0.25)'); }
-function itemName(id) { const it = IT[id]; return it ? it.name : id; }
+function itemName(id) { if (ANY[id]) return ANY[id][1]; const it = IT[id]; return it ? it.name : id; }
 function cap(s) { return s ? s[0].toUpperCase() + s.slice(1) : s; }
 
 // ---- speakers ----
@@ -174,7 +174,8 @@ function itemDesc(s) {
     case 'seed': return 'Plant it on grass to grow flowers.' + ps;
     case 'flower': return 'Plant it on grass. Water it for new colors!' + ps;
     case 'sapling': return 'Plant it on grass with a little room all around.' + ps;
-    case 'tool': return 'Uses left: ' + (s.uses == null ? it.dur : s.uses) + ' of ' + it.dur + '.' + (S.inv[S.eq] === s ? ' (Holding it)' : '');
+    case 'tool': if (it.tool === 'path') return 'Face open grass and press X to lay a ' + PATH_STYLES[S.pathStyle || 'stone'][0] + '. It never wears out.';
+      return 'Uses left: ' + (s.uses == null ? it.dur : s.uses) + ' of ' + it.dur + '.' + (S.inv[S.eq] === s ? ' (Holding it)' : '');
     case 'furn': return (it.w > 1 || it.h > 1 ? 'Furniture for your house.' : 'Furniture for your house or outside.') + ps;
     case 'top': case 'hat': case 'specs': return 'Something to wear!' + ps;
     case 'wall': return 'Wallpaper for your house.' + ps;

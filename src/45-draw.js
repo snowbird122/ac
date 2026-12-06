@@ -172,6 +172,7 @@ function drawOutdoor(t, dt) {
   for (const p of PROPS) { if (p.x < tx0 - 3 || p.x > tx1 + 3 || p.y < ty0 - 1 || p.y > ty1 + 4) continue; list.push([(p.y + 1) * TS - 6, 'p', p]); }
   for (const n of G.npcs) { list.push([n.y, 'n', n]); if (n.id === 'hazel') list.push([n.y - 20, 's', n]); if (n.id === 'wren') list.push([n.y - 30, 's', n]); }
   list.push([G.p.y, 'pl', G.p]);
+  if (G.pet && S.pet) list.push([G.pet.y, 'pet', G.pet]);
   for (const b of G.bugs) list.push([b.trunk ? b.y + 30 : b.hang ? b.y + 30 : b.y, 'bug', b]);
   list.sort((a, b) => a[0] - b[0]);
   for (const [, k, o] of list) {
@@ -183,11 +184,14 @@ function drawOutdoor(t, dt) {
       else if (o.t === 'weed') drawWeed(o, px, py, t);
       else if (o.t === 'item') drawGroundItem(o, px, py, t);
       else if (o.t === 'furn') { const f = IT[o.id]; if (f) drawFurn(f, px, py, t); }
+      else if (o.t === 'snowball') drawSnowball(o, px, py, t);
+      else if (o.t === 'snowman') drawSnowman(o, px, py, t);
     } else if (k === 'b') drawBuilding(o, t);
     else if (k === 'p') drawProp(o, t);
-    else if (k === 'n') drawNpc(o, t);
+    else if (k === 'n') { drawNpc(o, t); if (o.hiding) drawHideBush(o, t); }
     else if (k === 's') drawStall(o.x, o.y - 70, o.id, t);
     else if (k === 'pl') drawPlayer(t);
+    else if (k === 'pet') drawPet(t);
     else if (k === 'bug') drawBug(o);
   }
   drawBobber(t);
@@ -394,12 +398,14 @@ function drawIndoor(t, dt) {
   for (const it of rd.items || []) { const f = IT[it.id]; if (f && !f.floor) list.push([(it.y + f.h) * TS - 4, 'i', it]); }
   for (const n of G.npcs) list.push([n.y, 'n', n]);
   list.push([G.p.y, 'pl', G.p]);
+  if (G.pet && S.pet) list.push([G.pet.y, 'pet', G.pet]);
   list.sort((a, b) => a[0] - b[0]);
   for (const [, k, o] of list) {
     if (k === 'f') drawRoomFix(o, t);
     else if (k === 'i') { if (G.place && G.place.item === o) continue; drawFurn(IT[o.id], o.x * TS, o.y * TS, t); }
-    else if (k === 'n') drawNpc(o, t);
+    else if (k === 'n') { drawNpc(o, t); if (o.hiding) drawHideBush(o, t); }
     else if (k === 'pl') { if (!G.place) drawPlayer(t); }
+    else if (k === 'pet') drawPet(t);
   }
   for (const p of G.parts) drawPart(p);
   drawFloats();

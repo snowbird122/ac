@@ -68,7 +68,7 @@ function calcTime() {
   TM.month = d.getMonth() + 1; TM.date = d.getDate(); TM.wd = d.getDay(); TM.year = d.getFullYear();
   TM.dmonth = s.getMonth() + 1; TM.ddate = s.getDate(); TM.dwd = s.getDay(); TM.dyear = s.getFullYear();
   TM.dayKey = dayKeyOf(ms);
-  TM.snowGround = (TM.dmonth === 12 && TM.ddate >= 10) || TM.dmonth === 1 || TM.dmonth === 2;
+  TM.snowGround = (TM.dmonth === 12 && TM.ddate >= 1) || TM.dmonth === 1 || TM.dmonth === 2;
   const m = TM.dmonth;
   TM.season = (m >= 3 && m <= 5) ? 'spring' : (m >= 6 && m <= 8) ? 'summer' : (m >= 9 && m <= 11) ? 'autumn' : 'winter';
   // foliage phase drives tree/grass colours

@@ -65,7 +65,7 @@ function playerChar() { return { kind: 'human', skin: S.skin, hair: S.hair, hair
 function surfaceAt(tx, ty) {
   if (G.room !== 'out') return 'floor';
   const t = ter(tx, ty);
-  if (t === T_SAND) return 'sand'; if (t === T_BRIDGE || t === T_PIER) return 'wood'; if (t === T_PATH || t === T_DIRT) return 'path';
+  if (t === T_SAND) return 'sand'; if (t === T_BRIDGE || t === T_PIER) return 'wood'; if (t === T_PATH || t === T_DIRT || t === T_BRICK) return 'path';
   if (PAL.snow) return 'snow';
   return 'grass';
 }
@@ -76,8 +76,9 @@ function movePlayer(dt) {
   if (m < 0.2) { p.walk = -1; p.push = 0; p.idle += dt; return; }
   p.idle = 0;
   if (Math.abs(mx) > Math.abs(my) * 1.05) p.dir = mx < 0 ? 2 : 3; else p.dir = my < 0 ? 1 : 0;
+  pushSnow();
   const creep = G.netHold, run = inp.held.B && !creep;
-  const spd = (creep ? 80 : run ? 410 : 235) * Math.min(1, m);
+  const spd = (creep ? 80 : run ? 410 : 235) * Math.min(1, m) * (p.energyT > 0 && !creep ? (run ? 1.25 : 1.12) : 1);
   const vx = mx / Math.max(m, 0.001) * spd, vy = my / Math.max(m, 0.001) * spd;
   const ox = p.x, oy = p.y;
   // x axis with corner nudge
@@ -194,6 +195,8 @@ function aTarget() {
     if (o.t === 'flower' && o.st >= 3) return { k: 'flower', o, label: 'Pick flower' };
     if (o.t === 'tree' && o.st >= 3) return { k: 'shake', o, label: 'Shake tree' };
     if (o.t === 'furn') return { k: 'ofurn', o, label: (IT[o.id] || {}).name || 'furniture' };
+    if (o.t === 'snowman') return { k: 'snowman', o, label: 'Talk to ' + o.name };
+    if (o.t === 'snowball') return { k: 'snowball', o, label: 'Look at the snowball' };
   }
   const pr = PROPAT[y * MW + x];
   if (pr) {
@@ -204,12 +207,14 @@ function aTarget() {
     if (pr.t === 'sign') return { k: 'sign', label: 'Read sign' };
     if (pr.t === 'oak') return { k: 'oak', label: 'Look at the great oak' };
   }
+  if (petInFront()) return { k: 'pet', label: 'Pet ' + S.pet.name };
   const b = doorAt(x, y); if (b) return { k: 'door', b, label: lotState(b) ? 'Read the sign' : 'Go inside ' + b.name };
   if (G.star && G.star.t < 1.2 && !G.star.wished) return { k: 'wish', label: 'Make a wish!' };
   return null;
 }
 function roomTarget() {
   const n = npcInFront(); if (n) return { k: 'talk', n, label: 'Talk to ' + n.name };
+  if (petInFront()) return { k: 'pet', label: 'Pet ' + S.pet.name };
   const [x, y] = frontTile(); const f = fixAt(x, y);
   if (f) {
     if (f.k === 'counter' || f.k === 'zone') { const st = G.npcs.find(n => n.staff); if (st) return { k: 'talk', n: st, label: 'Talk to ' + st.name }; }
@@ -240,6 +245,7 @@ function xLabel() {
   if (k === 'axe') return o && o.t === 'tree' ? 'Chop' : o && o.t === 'rock' ? 'Hit rock' : null;
   if (k === 'can') return 'Water';
   if (k === 'sling') return G.room === 'out' ? 'Shoot' : null;
+  if (k === 'path') return G.room === 'out' ? pathLabel() : null;
   return null;
 }
 
@@ -267,6 +273,9 @@ function pressA() {
     case 'shop': { const st = G.npcs.find(n => n.staff); if (st) run(() => shopBuy()); break; }
     case 'exhibit': run(() => exhibitInfo(tg.cat)); break;
     case 'rfurn': run(() => roomFurn(tg.it)); break;
+    case 'pet': petPet(); break;
+    case 'snowman': run(() => snowmanTalk(tg.o)); break;
+    case 'snowball': run(() => snowballTalk(tg.o)); break;
   }
 }
 function sitDown() { const p = G.p, [x, y] = frontTile(); p.sit = { x: p.x, y: p.y }; p.x = (x + 0.5) * TS; p.y = (y + 0.75) * TS; p.dir = 0; sfx('hop'); }
@@ -386,6 +395,7 @@ function pressX() {
   if (!k) { if (!G._noToolHint || G.t - G._noToolHint > 8) { G._noToolHint = G.t; toast('Hold a tool to use X. Press LB or RB to pick one!'); } return; }
   if (k === 'rod') { rodPress(); return; }
   if (G.room !== 'out' && k !== 'net') { sfx('error'); floatText('Not indoors!'); return; }
+  if (k === 'path') { layPath(); return; }
   if (k === 'net') { G.netHold = true; return; }
   if (k === 'shovel') startAct('dig', 0.48, digFront, { at: 0.6 });
   else if (k === 'axe') startAct('chop', 0.42, chopFront, { at: 0.55 });

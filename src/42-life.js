@@ -42,6 +42,7 @@ function refreshNpcs(force) {
     if (rd.vid) { const v = VILL.find(x => x.id === rd.vid); if (villWhere(v) !== 'sleep') out.push(mkNpc({ id: v.id, v, name: v.name, c: villChar(v), x: (rd.w / 2 - 1.5) * TS, y: 2.7 * TS, indoor: true, pitch: v.pitch })); else out.push(mkNpc({ id: v.id, v, name: v.name, c: villChar(v), x: 2.5 * TS, y: 2.6 * TS, sleeping: true, still: true, pitch: v.pitch })); }
   }
   G.npcs = out;
+  if (G.hide) hideApply();
 }
 function npcSolid(n, x, y) {
   const tx = Math.floor(x / TS), ty = Math.floor((y - 4) / TS);
