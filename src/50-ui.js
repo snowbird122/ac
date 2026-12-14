@@ -422,7 +422,7 @@ function drawHUD(t) {
   glyph('LB', tx - 22, ty - 102, 22); glyph('RB', tx + 52, ty - 102, 22);
   // action hints
   const list = [];
-  if (G.p.sit) list.push(['B', 'Stand up']);
+  if (G.p.sit) list.push(['B', G.p.sit.lie ? 'Get up' : 'Stand up']);
   else { const tg = G.trans ? null : aTarget(); if (tg) list.push(['A', tg.label]); const xl = xLabel(); if (xl) list.push(['X', xl]); }
   list.push(['Y', 'Pockets'], ['LT', 'Cove Pad']);
   hints(list, W - 40, H - 54, 'right');

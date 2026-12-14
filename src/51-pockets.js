@@ -89,7 +89,7 @@ function placeFromSlot(i) {
   return placeMode(s.id, null).then(ok => {
     if (!ok) return;
     const pl = ok;
-    S.home.items.push({ id: s.id, x: pl.x, y: pl.y });
+    S.home.items.push(pl.r ? { id: s.id, x: pl.x, y: pl.y, r: pl.r } : { id: s.id, x: pl.x, y: pl.y });
     removeSlot(i, 1); stat('decor'); todo('decor');
     afterDecor(); return 'close';
   });
@@ -101,16 +101,19 @@ function placeMode(id, item) {
   let x, y;
   if (item) { x = item.x; y = item.y; }
   else { const [fx, fy] = frontTile(); x = clamp(fx, 0, rd.w - f.w); y = clamp(fy - (f.h - 1), 0, rd.h - f.h); }
-  G.place = { id, x, y, item };
+  G.place = { id, x, y, item, r: item ? (item.r || 0) : 0 };
   // find a valid start nearby
-  if (!placeOk(G.place)) { outer: for (let r = 1; r < 8; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const t = { id, x: clamp(x + dx, 0, rd.w - f.w), y: clamp(y + dy, 0, rd.h - f.h), item }; if (placeOk(t)) { G.place = t; break outer; } } }
+  if (!placeOk(G.place)) { outer: for (let r = 1; r < 8; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const [pw, ph] = fwh(id, G.place.r), t = { id, x: clamp(x + dx, 0, rd.w - pw), y: clamp(y + dy, 0, rd.h - ph), item, r: G.place.r }; if (placeOk(t)) { G.place = t; break outer; } } }
   sfx('open');
   return modal({
     kind: 'place',
     update() {
       const [nx, ny] = nav(), pl = G.place;
-      if (nx || ny) { pl.x = clamp(pl.x + nx, 0, rd.w - f.w); pl.y = clamp(pl.y + ny, 0, rd.h - f.h); sfx('move'); }
-      if (tap('A')) { if (placeOk(pl)) { sfx('thud'); const res = { x: pl.x, y: pl.y }; G.place = null; this.done(res); } else sfx('error'); }
+      if (tap('Y') && furnTurns(f)) { pl.r = ((pl.r || 0) + 1) & 3; sfx('thud'); }
+      const [pw, ph] = fwh(id, pl.r || 0);
+      pl.x = clamp(pl.x + nx, 0, rd.w - pw); pl.y = clamp(pl.y + ny, 0, rd.h - ph);
+      if (nx || ny) sfx('move');
+      if (tap('A')) { if (placeOk(pl)) { sfx('thud'); const res = { x: pl.x, y: pl.y, r: pl.r || 0 }; G.place = null; this.done(res); } else sfx('error'); }
       else if (tap('B')) { sfx('back'); G.place = null; this.done(null); }
     },
     draw(t) {
@@ -118,7 +121,7 @@ function placeMode(id, item) {
       panel(W / 2 - 520, 40, 1040, 120, { r: 36 });
       text((item ? 'Moving: ' : 'Placing: ') + cap(f.name), W / 2, 82, 40, INK, 'center', 900);
       text(ok ? 'Looks good here!' : 'It doesn\'t fit there.', W / 2, 128, 30, ok ? '#2a8a3a' : BAD, 'center', 700);
-      hints([['A', 'Put it here'], ['B', 'Cancel']], W / 2, H - 60, 'center');
+      hints(furnTurns(f) ? [['A', 'Put it here'], ['Y', 'Turn it'], ['B', 'Cancel']] : [['A', 'Put it here'], ['B', 'Cancel']], W / 2, H - 60, 'center');
     },
   });
 }

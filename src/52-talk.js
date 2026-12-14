@@ -514,11 +514,23 @@ async function readBoard() {
 
 // ---------- furniture ----------
 async function outdoorFurn(o) {
-  const it = IT[o.id];
-  const k = await choose('', 'Your ' + it.name + '. Looks nice out here!', ['Pick it up', 'Leave it'], { cancel: 1 });
-  if (k !== 0) return;
-  if (!canFit(o.id, 1)) { sfx('error'); toast('Your pockets are full!', 'info'); return; }
-  setObj(o.x, o.y, null); addItem(o.id, 1); sfx('pickup');
+  const it = IT[o.id], use = furnUse(it);
+  let sel = 0;
+  for (;;) {
+    const acts = [], labels = [];
+    if (use) { acts.push('use'); labels.push('Sit down'); }
+    if (furnTurns(it)) { acts.push('turn'); labels.push('Turn it'); }
+    acts.push('pick', 'leave'); labels.push('Pick it up', 'Leave it');
+    const k = await choose('', 'Your ' + it.name + '. Looks nice out here!', labels, { cancel: labels.length - 1, sel });
+    const a = acts[k];
+    if (a === 'use') { sitOn(o, o.x, o.y, true); return; }
+    if (a === 'turn') { turnOutdoor(o); sel = k; continue; }
+    if (a === 'pick') {
+      if (!canFit(o.id, 1)) { sfx('error'); toast('Your pockets are full!', 'info'); return; }
+      setObj(o.x, o.y, null); addItem(o.id, 1); sfx('pickup');
+    }
+    return;
+  }
 }
 async function roomFurn(it) {
   const f = IT[it.id];
@@ -527,12 +539,24 @@ async function roomFurn(it) {
     await say('', who ? 'It\'s ' + aName(f.name) + '. ' + who.name + ' must really love it.' : 'It\'s ' + aName(f.name) + '.');
     return;
   }
-  const k = await choose('', 'Your ' + f.name + '.', ['Move it', 'Put it in my pockets', 'Leave it'], { cancel: 2 });
-  if (k === 0) { const r = await placeMode(it.id, it); if (r) { it.x = r.x; it.y = r.y; afterDecor(); } return; }
-  if (k === 1) {
-    if (!canFit(it.id, 1)) { sfx('error'); toast('Your pockets are full!', 'info'); return; }
-    const j = S.home.items.indexOf(it); if (j >= 0) S.home.items.splice(j, 1);
-    addItem(it.id, 1); sfx('pickup'); afterDecor();
+  const use = furnUse(f), [tx, ty] = frontTile();
+  let sel = 0;
+  for (;;) {
+    const acts = [], labels = [];
+    if (use) { acts.push('use'); labels.push(use === 'lie' ? 'Lie down' : 'Sit down'); }
+    if (furnTurns(f)) { acts.push('turn'); labels.push('Turn it'); }
+    acts.push('move', 'pocket', 'leave'); labels.push('Move it', 'Put it in my pockets', 'Leave it');
+    const k = await choose('', 'Your ' + f.name + '.', labels, { cancel: labels.length - 1, sel });
+    const a = acts[k];
+    if (a === 'use') { sitOn(it, tx, ty, false); return; }
+    if (a === 'turn') { turnItem(it); sel = k; continue; }
+    if (a === 'move') { const r = await placeMode(it.id, it); if (r) { it.x = r.x; it.y = r.y; it.r = r.r; afterDecor(); } return; }
+    if (a === 'pocket') {
+      if (!canFit(it.id, 1)) { sfx('error'); toast('Your pockets are full!', 'info'); return; }
+      const j = S.home.items.indexOf(it); if (j >= 0) S.home.items.splice(j, 1);
+      addItem(it.id, 1); sfx('pickup'); afterDecor();
+    }
+    return;
   }
 }
 

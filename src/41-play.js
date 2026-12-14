@@ -36,11 +36,11 @@ function buildRoomSolid() {
   const rd = G.rd; if (!rd) return;
   const sol = new Uint8Array(rd.w * rd.h);
   for (const f of rd.fix) for (let y = f.y; y < f.y + f.h; y++) for (let x = f.x; x < f.x + f.w; x++) if (x >= 0 && y >= 0 && x < rd.w && y < rd.h) sol[y * rd.w + x] = 1;
-  for (const it of rd.items || []) { const f = IT[it.id]; if (!f || f.floor) continue; for (let y = it.y; y < it.y + f.h; y++) for (let x = it.x; x < it.x + f.w; x++) if (x < rd.w && y < rd.h) sol[y * rd.w + x] = 2; }
+  for (const it of rd.items || []) { const f = IT[it.id]; if (!f || f.floor) continue; const [iw, ih] = itemWH(it); for (let y = it.y; y < it.y + ih; y++) for (let x = it.x; x < it.x + iw; x++) if (x < rd.w && y < rd.h) sol[y * rd.w + x] = 2; }
   G.rsol = sol;
 }
 function fixAt(tx, ty) { if (!G.rd) return null; for (const f of G.rd.fix) if (tx >= f.x && ty >= f.y && tx < f.x + f.w && ty < f.y + f.h) return f; return null; }
-function furnAt(tx, ty) { if (!G.rd || !G.rd.items) return null; let best = null; for (const it of G.rd.items) { const f = IT[it.id]; if (f && tx >= it.x && ty >= it.y && tx < it.x + f.w && ty < it.y + f.h) { if (!best || IT[best.id].floor) best = it; } } return best; }
+function furnAt(tx, ty) { if (!G.rd || !G.rd.items) return null; let best = null; for (const it of G.rd.items) { const f = IT[it.id], [iw, ih] = itemWH(it); if (f && tx >= it.x && ty >= it.y && tx < it.x + iw && ty < it.y + ih) { if (!best || IT[best.id].floor) best = it; } } return best; }
 
 // ---- collision ----
 function tileSolid(tx, ty) {
@@ -227,6 +227,7 @@ function roomTarget() {
     if (f.k === 'board') return { k: 'board', label: 'Read the notice board' };
     if (f.k === 'sofa') return { k: 'sit', label: 'Sit' };
   }
+  { const sf = furnAt(x, y), use = sf && furnUse(IT[sf.id]); if (use && G.room !== 'home') return { k: 'fsit', it: sf, tx: x, ty: y, label: use === 'lie' ? 'Lie down' : 'Sit' }; }
   const it = furnAt(x, y) || (() => { const [px, py] = playerTile(); return furnAt(px, py); })();
   if (it) return { k: 'rfurn', it, label: IT[it.id].name };
   return null;
@@ -264,6 +265,7 @@ function pressA() {
     case 'mail': run(() => openMail()); break;
     case 'sellbox': run(() => sellFlow(true)); break;
     case 'sit': sitDown(); break;
+    case 'fsit': sitOn(tg.it, tg.tx, tg.ty, G.room === 'out'); break;
     case 'sign': run(() => say('', 'BEACH this way! Shells wash up every morning. Watch for message bottles by the waves!')); break;
     case 'oak': run(() => say('', 'The great oak of Acorn Cove. They say it was here long before anyone else. It hums softly in the wind.')); break;
     case 'door': tryEnter(tg.b); break;

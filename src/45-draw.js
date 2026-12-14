@@ -19,6 +19,7 @@ function playerSt(t) {
 }
 function drawPlayer(t) {
   const p = G.p, st = playerSt(t);
+  if (p.sit && p.sit.lie) { drawLying(t); return; }
   if (st.squat) { ctx.save(); ctx.translate(p.x, p.y); ctx.scale(1, 1 - st.squat * 0.14); ctx.translate(-p.x, -p.y); }
   drawChar(playerChar(), p.x, p.y, p.dir, st);
   if (st.squat) ctx.restore();
@@ -171,7 +172,7 @@ function drawOutdoor(t, dt) {
   for (const b of BUILD) { if ((b.x + b.w + 2) * TS < cx || (b.x - 2) * TS > cx + W || (b.y + b.h) * TS < cy || (b.y - 4) * TS > cy + H) continue; list.push([(b.y + b.h) * TS - 4, 'b', b]); }
   for (const p of PROPS) { if (p.x < tx0 - 3 || p.x > tx1 + 3 || p.y < ty0 - 1 || p.y > ty1 + 4) continue; list.push([(p.y + 1) * TS - 6, 'p', p]); }
   for (const n of G.npcs) { list.push([n.y, 'n', n]); if (n.id === 'hazel') list.push([n.y - 20, 's', n]); if (n.id === 'wren') list.push([n.y - 30, 's', n]); }
-  list.push([G.p.y, 'pl', G.p]);
+  list.push([playerZ(), 'pl', G.p]);
   if (G.pet && S.pet) list.push([G.pet.y, 'pet', G.pet]);
   for (const b of G.bugs) list.push([b.trunk ? b.y + 30 : b.hang ? b.y + 30 : b.y, 'bug', b]);
   list.sort((a, b) => a[0] - b[0]);
@@ -183,7 +184,7 @@ function drawOutdoor(t, dt) {
       else if (o.t === 'rock') drawRock(o, px, py, t);
       else if (o.t === 'weed') drawWeed(o, px, py, t);
       else if (o.t === 'item') drawGroundItem(o, px, py, t);
-      else if (o.t === 'furn') { const f = IT[o.id]; if (f) drawFurn(f, px, py, t); }
+      else if (o.t === 'furn') { const f = IT[o.id]; if (f) drawFurnR(f, px, py, t, o.r); }
       else if (o.t === 'snowball') drawSnowball(o, px, py, t);
       else if (o.t === 'snowman') drawSnowman(o, px, py, t);
     } else if (k === 'b') drawBuilding(o, t);
@@ -395,14 +396,14 @@ function drawIndoor(t, dt) {
   for (const it of rd.items || []) { const f = IT[it.id]; if (f && f.floor) drawFurn(f, it.x * TS, it.y * TS, t); }
   const list = [];
   for (const f of rd.fix) list.push([(f.y + f.h) * TS - 2, 'f', f]);
-  for (const it of rd.items || []) { const f = IT[it.id]; if (f && !f.floor) list.push([(it.y + f.h) * TS - 4, 'i', it]); }
+  for (const it of rd.items || []) { const f = IT[it.id]; if (f && !f.floor) list.push([(it.y + itemWH(it)[1]) * TS - 4, 'i', it]); }
   for (const n of G.npcs) list.push([n.y, 'n', n]);
-  list.push([G.p.y, 'pl', G.p]);
+  list.push([playerZ(), 'pl', G.p]);
   if (G.pet && S.pet) list.push([G.pet.y, 'pet', G.pet]);
   list.sort((a, b) => a[0] - b[0]);
   for (const [, k, o] of list) {
     if (k === 'f') drawRoomFix(o, t);
-    else if (k === 'i') { if (G.place && G.place.item === o) continue; drawFurn(IT[o.id], o.x * TS, o.y * TS, t); }
+    else if (k === 'i') { if (G.place && G.place.item === o) continue; drawFurnR(IT[o.id], o.x * TS, o.y * TS, t, o.r); }
     else if (k === 'n') { drawNpc(o, t); if (o.hiding) drawHideBush(o, t); }
     else if (k === 'pl') { if (!G.place) drawPlayer(t); }
     else if (k === 'pet') drawPet(t);
@@ -420,19 +421,21 @@ function drawPlaceGhost(t) {
   const f = IT[pl.id]; if (!f) return;
   const ok = placeOk(pl);
   ctx.globalAlpha = 0.75 + Math.sin(t * 6) * 0.15;
-  drawFurn(f, pl.x * TS, pl.y * TS, t);
+  drawFurnR(f, pl.x * TS, pl.y * TS, t, pl.r);
+  const [gw, gh] = fwh(pl.id, pl.r || 0);
   ctx.globalAlpha = 1;
   ctx.strokeStyle = ok ? '#7aff9a' : '#ff6a6a'; ctx.lineWidth = 5; ctx.setLineDash([14, 10]);
-  rr(pl.x * TS + 3, pl.y * TS + 3, f.w * TS - 6, f.h * TS - 6, 10); ctx.stroke(); ctx.setLineDash([]);
+  rr(pl.x * TS + 3, pl.y * TS + 3, gw * TS - 6, gh * TS - 6, 10); ctx.stroke(); ctx.setLineDash([]);
 }
 function placeOk(pl) {
   const f = IT[pl.id], rd = G.rd; if (!rd || !f) return false;
-  if (pl.x < 0 || pl.y < 0 || pl.x + f.w > rd.w || pl.y + f.h > rd.h) return false;
+  const [pw, ph] = fwh(pl.id, pl.r || 0);
+  if (pl.x < 0 || pl.y < 0 || pl.x + pw > rd.w || pl.y + ph > rd.h) return false;
   const dX = rd.w >> 1;
-  for (let y = pl.y; y < pl.y + f.h; y++) for (let x = pl.x; x < pl.x + f.w; x++) {
+  for (let y = pl.y; y < pl.y + ph; y++) for (let x = pl.x; x < pl.x + pw; x++) {
     if (!f.floor && x === dX && y === rd.h - 1) return false;
     if (fixAt(x, y)) return false;
-    for (const it of rd.items) { if (it === pl.item) continue; const g = IT[it.id]; if (!g) continue; if (!!g.floor !== !!f.floor) continue; if (x >= it.x && y >= it.y && x < it.x + g.w && y < it.y + g.h) return false; }
+    for (const it of rd.items) { if (it === pl.item) continue; const g = IT[it.id]; if (!g) continue; if (!!g.floor !== !!f.floor) continue; const [gw, gh] = itemWH(it); if (x >= it.x && y >= it.y && x < it.x + gw && y < it.y + gh) return false; }
   }
   return true;
 }

@@ -29,6 +29,7 @@ const driver = `
   if (s === 'creator') { setTimeout(function () { A.creator(); }, 300); return; }
   setTimeout(function () {
     A.startNewGame({ name: 'Mia', skin: 1, hair: 2, hairCol: 3, eyes: 1, top: 'tee', bday: [5, 12] });
+    if (/^(furn|furn2|sit[0-3]|lie[0-3])$/.test(s)) { A.S.intro = true; G.ui.length = 0; G.busy = false; scene(); return; }
     if (s === 'intro') { var n = 0, iv0 = setInterval(function () { key('Space'); if (++n > 9) clearInterval(iv0); }, 220); return; }
     var iv = setInterval(function () {
       if (A.S.intro && !G.busy && !G.ui.length) { clearInterval(iv); scene(); return; }
@@ -76,6 +77,17 @@ const driver = `
       G.hide.t = 134;
     }, 700);
     if (s === 'dishes') { ['smoothie', 'fruitpie', 'chowder', 'snowcone', 'flowertea', 'grilledfish', 'acorncookie', 'pumpkinsoup', 'pathkit'].forEach(function (id) { A.giveItem(id, 1); }); setTimeout(function () { A.openPockets(); }, 400); }
+    if (/^(furn|furn2|sit[0-3]|lie[0-3])$/.test(s)) {
+      A.S.houseLv = 3;
+      var I = [], R = [0, 1, 2, 3], seat = null;
+      var row = function (id, y) { I.push({ id: id, x: 0, y: y, r: 0 }, { id: id, x: 3, y: y - 1, r: 1 }, { id: id, x: 5, y: y, r: 2 }, { id: id, x: 8, y: y - 1, r: 3 }); };
+      if (s === 'furn') { R.forEach(function (r, i) { I.push({ id: 'whitebed', x: i * 3, y: 0, r: r }, { id: 'logchair', x: i, y: 3, r: r }, { id: 'cabinchair', x: 5 + i, y: 3, r: r }); }); I.push({ id: 'whitesofa', x: 0, y: 5, r: 0 }, { id: 'whitesofa', x: 3, y: 4, r: 1 }, { id: 'whitesofa', x: 8, y: 5, r: 2 }, { id: 'whitesofa', x: 11, y: 4, r: 3 }); }
+      if (s === 'furn2') { row('cabinshelf', 1); row('moderntv', 3); row('deskwood', 5); I.push({ id: 'fridge', x: 10, y: 0, r: 1 }, { id: 'fridge', x: 11, y: 0, r: 2 }, { id: 'arcade', x: 10, y: 2, r: 1 }, { id: 'arcade', x: 11, y: 2, r: 3 }, { id: 'grandclock', x: 10, y: 4, r: 2 }, { id: 'bathtub', x: 11, y: 4, r: 1 }); }
+      var m = /^(sit|lie)([0-3])$/.exec(s);
+      if (m) { var r = +m[2], id = m[1] === 'lie' ? 'whitebed' : ['whitesofa', 'cabinchair', 'logchair', 'whitesofa'][r]; seat = { id: id, x: 5, y: (r & 1) && id !== 'cabinchair' ? 2 : 3, r: r }; I.push(seat, { id: 'rugblue', x: 3, y: 4 }); }
+      A.S.home.items = I; A.setRoom('home'); place(6.5, 6.7, 1);
+      if (seat) setTimeout(function () { try { A.sitOn(seat, 5, 3, false); } catch (e) { console.log('SITERR ' + (e && e.stack)); } console.log('SCENE items=' + A.S.home.items.length + ' room=' + G.room + ' sit=' + JSON.stringify(G.p.sit)); }, 400);
+    }
     if (s === 'lot') { A.S.moveIn = { id: 'tansy', day: A.TM.dayKey }; place(42, 31.2, 1); }
     if (s === 'newnbrs' || s === 'newtalk') {
       NCIDS.forEach(function (id) { A.S.moved[id] = A.TM.dayKey; A.S.vill[id].met = true; });
@@ -100,7 +112,7 @@ const url = 'file:///' + shotHtml.replace(/\\/g, '/');
 for (const sc of scenes) {
   const out = path.join(outDir, sc + '.png');
   try {
-    execFileSync(exe, ['--headless', '--disable-gpu', '--hide-scrollbars', '--allow-file-access-from-files', '--window-size=1920,1080', '--virtual-time-budget=' + (/title|creator/.test(sc) ? 4000 : 16000), '--screenshot=' + out, url + '?s=' + sc], { stdio: 'pipe', timeout: 120000 });
+    execFileSync(exe, ['--headless', '--disable-gpu', '--hide-scrollbars', '--allow-file-access-from-files', '--window-size=1920,1080', '--virtual-time-budget=' + (/title|creator/.test(sc) ? 4000 : 16000), '--screenshot=' + out, url + '?s=' + sc], { stdio: 'pipe', timeout: +(process.env.SHOT_TIMEOUT || 120000) });
     console.log('shot ' + sc);
   } catch (e) { console.log('FAILED ' + sc + ': ' + (e.status) + ' ' + (e.signal) + ' ' + String(e.stderr || e.message).slice(-600)); }
 }

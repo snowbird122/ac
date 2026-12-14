@@ -2773,11 +2773,11 @@ function buildRoomSolid() {
   const rd = G.rd; if (!rd) return;
   const sol = new Uint8Array(rd.w * rd.h);
   for (const f of rd.fix) for (let y = f.y; y < f.y + f.h; y++) for (let x = f.x; x < f.x + f.w; x++) if (x >= 0 && y >= 0 && x < rd.w && y < rd.h) sol[y * rd.w + x] = 1;
-  for (const it of rd.items || []) { const f = IT[it.id]; if (!f || f.floor) continue; for (let y = it.y; y < it.y + f.h; y++) for (let x = it.x; x < it.x + f.w; x++) if (x < rd.w && y < rd.h) sol[y * rd.w + x] = 2; }
+  for (const it of rd.items || []) { const f = IT[it.id]; if (!f || f.floor) continue; const [iw, ih] = itemWH(it); for (let y = it.y; y < it.y + ih; y++) for (let x = it.x; x < it.x + iw; x++) if (x < rd.w && y < rd.h) sol[y * rd.w + x] = 2; }
   G.rsol = sol;
 }
 function fixAt(tx, ty) { if (!G.rd) return null; for (const f of G.rd.fix) if (tx >= f.x && ty >= f.y && tx < f.x + f.w && ty < f.y + f.h) return f; return null; }
-function furnAt(tx, ty) { if (!G.rd || !G.rd.items) return null; let best = null; for (const it of G.rd.items) { const f = IT[it.id]; if (f && tx >= it.x && ty >= it.y && tx < it.x + f.w && ty < it.y + f.h) { if (!best || IT[best.id].floor) best = it; } } return best; }
+function furnAt(tx, ty) { if (!G.rd || !G.rd.items) return null; let best = null; for (const it of G.rd.items) { const f = IT[it.id], [iw, ih] = itemWH(it); if (f && tx >= it.x && ty >= it.y && tx < it.x + iw && ty < it.y + ih) { if (!best || IT[best.id].floor) best = it; } } return best; }
 
 // ---- collision ----
 function tileSolid(tx, ty) {
@@ -2964,6 +2964,7 @@ function roomTarget() {
     if (f.k === 'board') return { k: 'board', label: 'Read the notice board' };
     if (f.k === 'sofa') return { k: 'sit', label: 'Sit' };
   }
+  { const sf = furnAt(x, y), use = sf && furnUse(IT[sf.id]); if (use && G.room !== 'home') return { k: 'fsit', it: sf, tx: x, ty: y, label: use === 'lie' ? 'Lie down' : 'Sit' }; }
   const it = furnAt(x, y) || (() => { const [px, py] = playerTile(); return furnAt(px, py); })();
   if (it) return { k: 'rfurn', it, label: IT[it.id].name };
   return null;
@@ -3001,6 +3002,7 @@ function pressA() {
     case 'mail': run(() => openMail()); break;
     case 'sellbox': run(() => sellFlow(true)); break;
     case 'sit': sitDown(); break;
+    case 'fsit': sitOn(tg.it, tg.tx, tg.ty, G.room === 'out'); break;
     case 'sign': run(() => say('', 'BEACH this way! Shells wash up every morning. Watch for message bottles by the waves!')); break;
     case 'oak': run(() => say('', 'The great oak of Acorn Cove. They say it was here long before anyone else. It hums softly in the wind.')); break;
     case 'door': tryEnter(tg.b); break;
@@ -3626,6 +3628,7 @@ function playerSt(t) {
 }
 function drawPlayer(t) {
   const p = G.p, st = playerSt(t);
+  if (p.sit && p.sit.lie) { drawLying(t); return; }
   if (st.squat) { ctx.save(); ctx.translate(p.x, p.y); ctx.scale(1, 1 - st.squat * 0.14); ctx.translate(-p.x, -p.y); }
   drawChar(playerChar(), p.x, p.y, p.dir, st);
   if (st.squat) ctx.restore();
@@ -3778,7 +3781,7 @@ function drawOutdoor(t, dt) {
   for (const b of BUILD) { if ((b.x + b.w + 2) * TS < cx || (b.x - 2) * TS > cx + W || (b.y + b.h) * TS < cy || (b.y - 4) * TS > cy + H) continue; list.push([(b.y + b.h) * TS - 4, 'b', b]); }
   for (const p of PROPS) { if (p.x < tx0 - 3 || p.x > tx1 + 3 || p.y < ty0 - 1 || p.y > ty1 + 4) continue; list.push([(p.y + 1) * TS - 6, 'p', p]); }
   for (const n of G.npcs) { list.push([n.y, 'n', n]); if (n.id === 'hazel') list.push([n.y - 20, 's', n]); if (n.id === 'wren') list.push([n.y - 30, 's', n]); }
-  list.push([G.p.y, 'pl', G.p]);
+  list.push([playerZ(), 'pl', G.p]);
   if (G.pet && S.pet) list.push([G.pet.y, 'pet', G.pet]);
   for (const b of G.bugs) list.push([b.trunk ? b.y + 30 : b.hang ? b.y + 30 : b.y, 'bug', b]);
   list.sort((a, b) => a[0] - b[0]);
@@ -3790,7 +3793,7 @@ function drawOutdoor(t, dt) {
       else if (o.t === 'rock') drawRock(o, px, py, t);
       else if (o.t === 'weed') drawWeed(o, px, py, t);
       else if (o.t === 'item') drawGroundItem(o, px, py, t);
-      else if (o.t === 'furn') { const f = IT[o.id]; if (f) drawFurn(f, px, py, t); }
+      else if (o.t === 'furn') { const f = IT[o.id]; if (f) drawFurnR(f, px, py, t, o.r); }
       else if (o.t === 'snowball') drawSnowball(o, px, py, t);
       else if (o.t === 'snowman') drawSnowman(o, px, py, t);
     } else if (k === 'b') drawBuilding(o, t);
@@ -4002,14 +4005,14 @@ function drawIndoor(t, dt) {
   for (const it of rd.items || []) { const f = IT[it.id]; if (f && f.floor) drawFurn(f, it.x * TS, it.y * TS, t); }
   const list = [];
   for (const f of rd.fix) list.push([(f.y + f.h) * TS - 2, 'f', f]);
-  for (const it of rd.items || []) { const f = IT[it.id]; if (f && !f.floor) list.push([(it.y + f.h) * TS - 4, 'i', it]); }
+  for (const it of rd.items || []) { const f = IT[it.id]; if (f && !f.floor) list.push([(it.y + itemWH(it)[1]) * TS - 4, 'i', it]); }
   for (const n of G.npcs) list.push([n.y, 'n', n]);
-  list.push([G.p.y, 'pl', G.p]);
+  list.push([playerZ(), 'pl', G.p]);
   if (G.pet && S.pet) list.push([G.pet.y, 'pet', G.pet]);
   list.sort((a, b) => a[0] - b[0]);
   for (const [, k, o] of list) {
     if (k === 'f') drawRoomFix(o, t);
-    else if (k === 'i') { if (G.place && G.place.item === o) continue; drawFurn(IT[o.id], o.x * TS, o.y * TS, t); }
+    else if (k === 'i') { if (G.place && G.place.item === o) continue; drawFurnR(IT[o.id], o.x * TS, o.y * TS, t, o.r); }
     else if (k === 'n') { drawNpc(o, t); if (o.hiding) drawHideBush(o, t); }
     else if (k === 'pl') { if (!G.place) drawPlayer(t); }
     else if (k === 'pet') drawPet(t);
@@ -4027,19 +4030,21 @@ function drawPlaceGhost(t) {
   const f = IT[pl.id]; if (!f) return;
   const ok = placeOk(pl);
   ctx.globalAlpha = 0.75 + Math.sin(t * 6) * 0.15;
-  drawFurn(f, pl.x * TS, pl.y * TS, t);
+  drawFurnR(f, pl.x * TS, pl.y * TS, t, pl.r);
+  const [gw, gh] = fwh(pl.id, pl.r || 0);
   ctx.globalAlpha = 1;
   ctx.strokeStyle = ok ? '#7aff9a' : '#ff6a6a'; ctx.lineWidth = 5; ctx.setLineDash([14, 10]);
-  rr(pl.x * TS + 3, pl.y * TS + 3, f.w * TS - 6, f.h * TS - 6, 10); ctx.stroke(); ctx.setLineDash([]);
+  rr(pl.x * TS + 3, pl.y * TS + 3, gw * TS - 6, gh * TS - 6, 10); ctx.stroke(); ctx.setLineDash([]);
 }
 function placeOk(pl) {
   const f = IT[pl.id], rd = G.rd; if (!rd || !f) return false;
-  if (pl.x < 0 || pl.y < 0 || pl.x + f.w > rd.w || pl.y + f.h > rd.h) return false;
+  const [pw, ph] = fwh(pl.id, pl.r || 0);
+  if (pl.x < 0 || pl.y < 0 || pl.x + pw > rd.w || pl.y + ph > rd.h) return false;
   const dX = rd.w >> 1;
-  for (let y = pl.y; y < pl.y + f.h; y++) for (let x = pl.x; x < pl.x + f.w; x++) {
+  for (let y = pl.y; y < pl.y + ph; y++) for (let x = pl.x; x < pl.x + pw; x++) {
     if (!f.floor && x === dX && y === rd.h - 1) return false;
     if (fixAt(x, y)) return false;
-    for (const it of rd.items) { if (it === pl.item) continue; const g = IT[it.id]; if (!g) continue; if (!!g.floor !== !!f.floor) continue; if (x >= it.x && y >= it.y && x < it.x + g.w && y < it.y + g.h) return false; }
+    for (const it of rd.items) { if (it === pl.item) continue; const g = IT[it.id]; if (!g) continue; if (!!g.floor !== !!f.floor) continue; const [gw, gh] = itemWH(it); if (x >= it.x && y >= it.y && x < it.x + gw && y < it.y + gh) return false; }
   }
   return true;
 }
@@ -4469,7 +4474,7 @@ function drawHUD(t) {
   glyph('LB', tx - 22, ty - 102, 22); glyph('RB', tx + 52, ty - 102, 22);
   // action hints
   const list = [];
-  if (G.p.sit) list.push(['B', 'Stand up']);
+  if (G.p.sit) list.push(['B', G.p.sit.lie ? 'Get up' : 'Stand up']);
   else { const tg = G.trans ? null : aTarget(); if (tg) list.push(['A', tg.label]); const xl = xLabel(); if (xl) list.push(['X', xl]); }
   list.push(['Y', 'Pockets'], ['LT', 'Cove Pad']);
   hints(list, W - 40, H - 54, 'right');
@@ -4570,7 +4575,7 @@ function placeFromSlot(i) {
   return placeMode(s.id, null).then(ok => {
     if (!ok) return;
     const pl = ok;
-    S.home.items.push({ id: s.id, x: pl.x, y: pl.y });
+    S.home.items.push(pl.r ? { id: s.id, x: pl.x, y: pl.y, r: pl.r } : { id: s.id, x: pl.x, y: pl.y });
     removeSlot(i, 1); stat('decor'); todo('decor');
     afterDecor(); return 'close';
   });
@@ -4582,16 +4587,19 @@ function placeMode(id, item) {
   let x, y;
   if (item) { x = item.x; y = item.y; }
   else { const [fx, fy] = frontTile(); x = clamp(fx, 0, rd.w - f.w); y = clamp(fy - (f.h - 1), 0, rd.h - f.h); }
-  G.place = { id, x, y, item };
+  G.place = { id, x, y, item, r: item ? (item.r || 0) : 0 };
   // find a valid start nearby
-  if (!placeOk(G.place)) { outer: for (let r = 1; r < 8; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const t = { id, x: clamp(x + dx, 0, rd.w - f.w), y: clamp(y + dy, 0, rd.h - f.h), item }; if (placeOk(t)) { G.place = t; break outer; } } }
+  if (!placeOk(G.place)) { outer: for (let r = 1; r < 8; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const [pw, ph] = fwh(id, G.place.r), t = { id, x: clamp(x + dx, 0, rd.w - pw), y: clamp(y + dy, 0, rd.h - ph), item, r: G.place.r }; if (placeOk(t)) { G.place = t; break outer; } } }
   sfx('open');
   return modal({
     kind: 'place',
     update() {
       const [nx, ny] = nav(), pl = G.place;
-      if (nx || ny) { pl.x = clamp(pl.x + nx, 0, rd.w - f.w); pl.y = clamp(pl.y + ny, 0, rd.h - f.h); sfx('move'); }
-      if (tap('A')) { if (placeOk(pl)) { sfx('thud'); const res = { x: pl.x, y: pl.y }; G.place = null; this.done(res); } else sfx('error'); }
+      if (tap('Y') && furnTurns(f)) { pl.r = ((pl.r || 0) + 1) & 3; sfx('thud'); }
+      const [pw, ph] = fwh(id, pl.r || 0);
+      pl.x = clamp(pl.x + nx, 0, rd.w - pw); pl.y = clamp(pl.y + ny, 0, rd.h - ph);
+      if (nx || ny) sfx('move');
+      if (tap('A')) { if (placeOk(pl)) { sfx('thud'); const res = { x: pl.x, y: pl.y, r: pl.r || 0 }; G.place = null; this.done(res); } else sfx('error'); }
       else if (tap('B')) { sfx('back'); G.place = null; this.done(null); }
     },
     draw(t) {
@@ -4599,7 +4607,7 @@ function placeMode(id, item) {
       panel(W / 2 - 520, 40, 1040, 120, { r: 36 });
       text((item ? 'Moving: ' : 'Placing: ') + cap(f.name), W / 2, 82, 40, INK, 'center', 900);
       text(ok ? 'Looks good here!' : 'It doesn\'t fit there.', W / 2, 128, 30, ok ? '#2a8a3a' : BAD, 'center', 700);
-      hints([['A', 'Put it here'], ['B', 'Cancel']], W / 2, H - 60, 'center');
+      hints(furnTurns(f) ? [['A', 'Put it here'], ['Y', 'Turn it'], ['B', 'Cancel']] : [['A', 'Put it here'], ['B', 'Cancel']], W / 2, H - 60, 'center');
     },
   });
 }
@@ -5193,11 +5201,23 @@ async function readBoard() {
 
 // ---------- furniture ----------
 async function outdoorFurn(o) {
-  const it = IT[o.id];
-  const k = await choose('', 'Your ' + it.name + '. Looks nice out here!', ['Pick it up', 'Leave it'], { cancel: 1 });
-  if (k !== 0) return;
-  if (!canFit(o.id, 1)) { sfx('error'); toast('Your pockets are full!', 'info'); return; }
-  setObj(o.x, o.y, null); addItem(o.id, 1); sfx('pickup');
+  const it = IT[o.id], use = furnUse(it);
+  let sel = 0;
+  for (;;) {
+    const acts = [], labels = [];
+    if (use) { acts.push('use'); labels.push('Sit down'); }
+    if (furnTurns(it)) { acts.push('turn'); labels.push('Turn it'); }
+    acts.push('pick', 'leave'); labels.push('Pick it up', 'Leave it');
+    const k = await choose('', 'Your ' + it.name + '. Looks nice out here!', labels, { cancel: labels.length - 1, sel });
+    const a = acts[k];
+    if (a === 'use') { sitOn(o, o.x, o.y, true); return; }
+    if (a === 'turn') { turnOutdoor(o); sel = k; continue; }
+    if (a === 'pick') {
+      if (!canFit(o.id, 1)) { sfx('error'); toast('Your pockets are full!', 'info'); return; }
+      setObj(o.x, o.y, null); addItem(o.id, 1); sfx('pickup');
+    }
+    return;
+  }
 }
 async function roomFurn(it) {
   const f = IT[it.id];
@@ -5206,12 +5226,24 @@ async function roomFurn(it) {
     await say('', who ? 'It\'s ' + aName(f.name) + '. ' + who.name + ' must really love it.' : 'It\'s ' + aName(f.name) + '.');
     return;
   }
-  const k = await choose('', 'Your ' + f.name + '.', ['Move it', 'Put it in my pockets', 'Leave it'], { cancel: 2 });
-  if (k === 0) { const r = await placeMode(it.id, it); if (r) { it.x = r.x; it.y = r.y; afterDecor(); } return; }
-  if (k === 1) {
-    if (!canFit(it.id, 1)) { sfx('error'); toast('Your pockets are full!', 'info'); return; }
-    const j = S.home.items.indexOf(it); if (j >= 0) S.home.items.splice(j, 1);
-    addItem(it.id, 1); sfx('pickup'); afterDecor();
+  const use = furnUse(f), [tx, ty] = frontTile();
+  let sel = 0;
+  for (;;) {
+    const acts = [], labels = [];
+    if (use) { acts.push('use'); labels.push(use === 'lie' ? 'Lie down' : 'Sit down'); }
+    if (furnTurns(f)) { acts.push('turn'); labels.push('Turn it'); }
+    acts.push('move', 'pocket', 'leave'); labels.push('Move it', 'Put it in my pockets', 'Leave it');
+    const k = await choose('', 'Your ' + f.name + '.', labels, { cancel: labels.length - 1, sel });
+    const a = acts[k];
+    if (a === 'use') { sitOn(it, tx, ty, false); return; }
+    if (a === 'turn') { turnItem(it); sel = k; continue; }
+    if (a === 'move') { const r = await placeMode(it.id, it); if (r) { it.x = r.x; it.y = r.y; it.r = r.r; afterDecor(); } return; }
+    if (a === 'pocket') {
+      if (!canFit(it.id, 1)) { sfx('error'); toast('Your pockets are full!', 'info'); return; }
+      const j = S.home.items.indexOf(it); if (j >= 0) S.home.items.splice(j, 1);
+      addItem(it.id, 1); sfx('pickup'); afterDecor();
+    }
+    return;
   }
 }
 
@@ -6528,6 +6560,223 @@ function pathKitIcon(F) {
   ctx.save(); ctx.translate(26, -24); ctx.rotate(0.6); rr(-6, -34, 12, 34, 5); F('#a87040'); poly([-14, 0, 14, 0, 0, 30]); F('#b8c0c8'); ctx.restore();
 }
 
+// ---- 58-furnish.js ----
+// ===== Furnishing: turn furniture, sit on chairs and sofas, lie in bed =====
+// A placed piece may carry r: 0 faces down (front), 1 faces left, 2 faces up (back), 3 faces right.
+
+const SEAT_SH = { chair: 1, armchair: 1, sofa: 1, bench: 1, stump: 1, cushion: 1, beanbag: 1 };
+// pieces that look the same from every side
+const ROUND_SH = { lamp: 1, lantern: 1, mushlamp: 1, starlamp: 1, plant: 1, rug: 1, rugRd: 1, vase: 1, crystal: 1, cactus: 1, bonsai: 1, pumpkin: 1,
+  xmastree: 1, fountain: 1, hay: 1, leafpile: 1, campfire: 1, snowman: 1, gifts: 1, globe: 1, sunflower: 1, barrel: 1, crate: 1, tableRd: 1,
+  stump: 1, cushion: 1, beanbag: 1, statue: 1, trophy: 1, books: 1, wand: 1, cornucopia: 1 };
+// side view of long pieces: height, and how deep they are front to back
+const SIDE_H = { tableSq: 70, desk: 70, dresser: 96, shelf: 100, bookshelf: 150, tv: 86, piano: 110, kitchen: 100, fireplace: 120, drums: 80, bathtub: 58 };
+const SIDE_D = { tv: 26, shelf: 40, bookshelf: 46, fireplace: 56, dresser: 56, piano: 58, kitchen: 58 };
+const FACE_DIR = [0, 2, 1, 3];   // which way you face when sitting on a piece turned r
+
+function furnTurns(f) { return !!f && !f.floor && !ROUND_SH[f.sh]; }
+function furnUse(f) { return !f ? null : f.sh === 'bed' ? 'lie' : SEAT_SH[f.sh] ? 'sit' : null; }
+function fwh(id, r) { const f = IT[id]; if (!f) return [1, 1]; return (r & 1) ? [f.h, f.w] : [f.w, f.h]; }
+function itemWH(it) { return fwh(it.id, it.r || 0); }
+
+// ---------- drawing ----------
+function gbox(x, w, g0, g1, h, top, front) { box3(x, g0 - h, w, h, g1 - g0, top, front); }
+function mirrorAt(cx, fn) { ctx.save(); ctx.translate(cx, 0); ctx.scale(-1, 1); ctx.translate(-cx, 0); fn(); ctx.restore(); }
+function furnShadow(cx, yb, fw, fh) { ctx.fillStyle = 'rgba(40,30,20,0.2)'; ell(cx, yb - 2, fw * 0.42, Math.min(18, fh * 0.25)); ctx.fill(); }
+
+function drawFurnR(f, x, y, t, r) {
+  r = (r || 0) & 3;
+  if (!r || !furnTurns(f)) return drawFurn(f, x, y, t);
+  const [w, h] = fwh(f.id, r), fw = w * TS, fh = h * TS, cx = x + fw / 2, yb = y + fh - 6;
+  ctx.lineJoin = 'round';
+  if (f.sh === 'bed') return bedArt(f, x, y, fw, fh, cx, yb, r);
+  if (f.sh === 'chair' || f.sh === 'armchair' || f.sh === 'sofa' || f.sh === 'bench') return seatArt(f, x, y, fw, fh, cx, yb, r, t);
+  if (r === 2) return backArt(f, x, y);
+  if (f.w !== f.h) return sideBox(f, x, fw, fh, cx, yb, r);
+  // a small piece seen from the side: narrower
+  ctx.save(); ctx.translate(cx, 0); ctx.scale(r === 1 ? 0.8 : -0.8, 1); ctx.translate(-cx, 0); drawFurn(f, x, y, t); ctx.restore();
+}
+
+// back view: the piece's own outline, filled flat like the back of a cabinet
+const BACKS = {};
+function backArt(f, x, y) {
+  let b = BACKS[f.id];
+  if (!b) {
+    const padX = 24, top = 280, cw = f.w * TS + padX * 2, chh = f.h * TS + top + 24;
+    const art = mkCanvas(cw, chh), save = ctx;
+    ctx = art.getContext('2d'); ctx.translate(padX, top);
+    try { drawFurn(f, 0, 0, 0, true); } catch (e) { }
+    ctx = save;
+    const flat = col => { const c = mkCanvas(cw, chh), g = c.getContext('2d'); g.drawImage(art, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, cw, chh); return c; };
+    const ol = flat(OUT), body = flat(shade(f.c, -0.14)), lit = flat(shade(f.c, 0.06));
+    const comp = mkCanvas(cw, chh), g = comp.getContext('2d');
+    for (const [dx, dy] of [[-3, 0], [3, 0], [0, -3], [0, 3], [-2, -2], [2, -2], [-2, 2], [2, 2]]) g.drawImage(ol, dx, dy);
+    g.drawImage(body, 0, 0);
+    g.save(); g.beginPath(); g.rect(0, 0, cw, top - 40); g.clip(); g.drawImage(lit, 0, 0); g.restore();
+    b = BACKS[f.id] = { c: comp, padX, top };
+  }
+  furnShadow(x + f.w * TS / 2, y + f.h * TS - 6, f.w * TS, f.h * TS);
+  ctx.drawImage(b.c, x - b.padX, y - b.top);
+}
+
+// a long piece turned sideways: a box seen end-on
+function sideBox(f, x, fw, fh, cx, yb, r) {
+  const c = f.c, H = SIDE_H[f.sh] || 90, g0 = yb - fh + 30, th = SIDE_D[f.sh] || fw - 16;
+  furnShadow(cx, yb, fw, fh);
+  const bx = r === 1 ? x + fw - 8 - th : x + 8;   // stands against its back wall side
+  if (f.sh === 'tableSq' || f.sh === 'desk') {
+    legsAt(x + 18, x + fw - 18, yb, H - 12, shade(c, -0.2));
+    box3(x + 4, g0 - H, fw - 8, 14, yb - g0, c, shade(c, -0.25));
+    if (f.sh === 'desk') { ctx.fillStyle = OUT; rr(cx - 12, g0 - H - 12, 24, 30, 4); ctx.fill(); ctx.fillStyle = '#ffd860'; rr(cx - 8, g0 - H - 8, 16, 22, 3); ctx.fill(); }
+    return;
+  }
+  if (f.sh === 'bathtub') {
+    gbox(x + 6, fw - 12, g0, yb, H, '#ffffff', shade(c, -0.05));
+    ctx.fillStyle = '#8ad0f0'; rr(x + 16, g0 - H + 8, fw - 32, yb - g0 - 16, 12); ctx.fill();
+    return;
+  }
+  gbox(bx, th, g0, yb, H, shade(c, 0.12), c);
+  // a seam or two down the side so it reads as furniture
+  ctx.strokeStyle = shade(c, -0.25); ctx.lineWidth = 3;
+  const fy0 = yb - H + 6; line(bx + 6, fy0 + (H - 6) * 0.45, bx + th - 6, fy0 + (H - 6) * 0.45, shade(c, -0.25), 3);
+  if (f.sh === 'tv') { ctx.fillStyle = OUT; rr(bx + th / 2 - 5, yb - 26, 10, 22, 3); ctx.fill(); }
+}
+
+function seatArt(f, x, y, fw, fh, cx, yb, r, t) {
+  const c = f.c, c2 = f.c2 || shade(c, 0.2), sh = f.sh;
+  if (r === 2) {
+    if (sh === 'bench') return drawFurn(f, x, y, t);
+    furnShadow(cx, yb, fw, fh);
+    if (sh === 'chair') {
+      legsAt(x + 16, x + fw - 16, yb, 28, shade(c, -0.25));
+      blk(x + 10, yb, fw - 20, 40, 22, c2, shade(c, -0.25));
+      ctx.fillStyle = OUT; rr(x + 12, yb - 104, fw - 24, 80, 10); ctx.fill();
+      ctx.fillStyle = shade(c, -0.12); rr(x + 16, yb - 100, fw - 32, 72, 8); ctx.fill();
+      ctx.fillStyle = shade(c, 0.08); rr(x + 16, yb - 100, fw - 32, 14, 7); ctx.fill();
+      return;
+    }
+    ctx.fillStyle = OUT; rr(x + 2, yb - 92, fw - 4, 90, 18); ctx.fill();
+    ctx.fillStyle = shade(c, -0.16); rr(x + 6, yb - 88, fw - 12, 82, 16); ctx.fill();
+    ctx.fillStyle = shade(c, 0.04); rr(x + 10, yb - 86, fw - 20, 22, 10); ctx.fill();
+    if (sh === 'sofa') line(cx, yb - 62, cx, yb - 12, shade(c, -0.3), 3);
+    return;
+  }
+  const draw = () => {
+    furnShadow(cx, yb, fw, fh);
+    const g0 = yb - fh + 34;
+    if (sh === 'chair') {
+      legsAt(x + 18, x + fw - 18, yb, 28, shade(c, -0.25));
+      blk(x + 10, yb, fw - 20, 40, 22, c2, shade(c, -0.25));
+      ctx.fillStyle = OUT; rr(x + 10, yb - 104, 20, 76, 9); ctx.fill();
+      ctx.fillStyle = c; rr(x + 13, yb - 101, 14, 70, 7); ctx.fill();
+      return;
+    }
+    if (sh === 'bench') {
+      legsAt(x + 18, x + fw - 18, yb, 26, shade(c, -0.25));
+      gbox(x + 10, fw - 26, g0, yb, 34, c2, shade(c, -0.2));
+      gbox(x + 8, 16, g0, yb, 80, c, shade(c, -0.2));
+      return;
+    }
+    // armchair and sofa: arm at the far end, the seat, the back, then the near arm
+    gbox(x + 8, fw - 14, g0, g0 + 18, 62, c, shade(c, -0.2));
+    gbox(x + 26, fw - 34, g0, yb, 44, c2, shade(c, -0.15));
+    if (sh === 'sofa') line(x + 30, g0 - 44 + (yb - g0) / 2, x + fw - 12, g0 - 44 + (yb - g0) / 2, shade(c2, -0.2), 3);
+    gbox(x + 6, 24, g0, yb, 92, c, shade(c, -0.2));
+    gbox(x + 8, fw - 14, yb - 18, yb, 62, c, shade(c, -0.2));
+  };
+  // drawn facing right (back on the left); mirror it to face left
+  if (r === 1) mirrorAt(cx, draw); else draw();
+}
+
+function bedArt(f, x, y, fw, fh, cx, yb, r) {
+  const c = f.c, c2 = f.c2, g0 = y + 26;
+  furnShadow(cx, yb, fw, fh);
+  if (r === 2) {
+    gbox(x + 8, fw - 16, g0, yb, 34, '#ffffff', shade(c, -0.2));
+    ctx.fillStyle = OUT; rr(x + 8, g0 - 36, fw - 16, yb - g0 - 30, 12); ctx.fill();
+    ctx.fillStyle = c2; rr(x + 11, g0 - 33, fw - 22, yb - g0 - 36, 10); ctx.fill();
+    ctx.fillStyle = shade(c2, 0.15); rr(x + 11, yb - 96, fw - 22, 14, 7); ctx.fill();
+    ctx.fillStyle = OUT; rr(x + 20, yb - 84, fw - 40, 32, 14); ctx.fill(); ctx.fillStyle = '#ffffff'; rr(x + 23, yb - 81, fw - 46, 26, 12); ctx.fill();
+    gbox(x + 2, fw - 4, yb - 16, yb, 50, shade(c, 0.12), c);
+    return;
+  }
+  const draw = () => {   // drawn with the headboard on the right (faces left)
+    gbox(x + 6, fw - 30, g0, yb, 34, '#ffffff', shade(c, -0.2));
+    ctx.fillStyle = OUT; rr(x + 6, g0 - 36, (fw - 30) * 0.66, yb - g0 + 4, 12); ctx.fill();
+    ctx.fillStyle = c2; rr(x + 9, g0 - 33, (fw - 30) * 0.66 - 6, yb - g0 - 2, 10); ctx.fill();
+    ctx.fillStyle = shade(c2, 0.15); rr(x + (fw - 30) * 0.66 - 14, g0 - 33, 12, yb - g0 - 2, 6); ctx.fill();
+    ctx.fillStyle = OUT; rr(x + fw - 66, g0 - 24, 36, yb - g0 - 30, 14); ctx.fill(); ctx.fillStyle = '#ffffff'; rr(x + fw - 63, g0 - 21, 30, yb - g0 - 36, 12); ctx.fill();
+    gbox(x + fw - 26, 20, g0 - 8, yb, 92, shade(c, 0.12), c);
+  };
+  if (r === 3) mirrorAt(cx, draw); else draw();
+}
+
+// ---------- sitting and lying ----------
+function sitOn(it, tx, ty, out) {
+  const f = IT[it.id], use = furnUse(f); if (!use) return false;
+  const p = G.p, r = it.r || 0, [w, h] = itemWH(it), x = it.x * TS, y = it.y * TS, fw = w * TS, fh = h * TS;
+  const key = out ? y + 60 : (it.y + h) * TS - 4;
+  p.walk = -1; p.act = null;
+  const back = { x: p.x, y: p.y };
+  if (use === 'lie') {
+    let hx = x + fw / 2, hy = y + 24, ang = 0;
+    if (r === 2) { hy = y + fh - 62; ang = Math.PI; }
+    if (r === 1) { hx = x + fw - 40; hy = y + fh / 2 - 10; ang = Math.PI / 2; }
+    if (r === 3) { hx = x + 40; hy = y + fh / 2 - 10; ang = -Math.PI / 2; }
+    p.sit = { x: back.x, y: back.y, lie: true, hx, hy, ang, sc: r & 1 ? 0.7 : 0.82, bl: r === 2 ? 112 : 150, col: f.c2 || '#ffffff', z: key + 1, t0: G.t };
+    p.x = x + fw / 2; p.y = y + fh * 0.6; p.dir = 0;
+    sfx('hop'); stat('lie');
+    return true;
+  }
+  tx = clamp(tx, it.x, it.x + w - 1); ty = clamp(ty, it.y, it.y + h - 1);
+  const sx = (tx + 0.5 + (r === 1 ? 0.08 : r === 3 ? -0.08 : 0)) * TS, sy = (ty + (r === 2 ? 0.55 : 0.72)) * TS;
+  p.sit = { x: back.x, y: back.y, z: r === 2 ? key - 1 : key + 1 };
+  if (f.sh === 'stump' || f.sh === 'cushion' || f.sh === 'beanbag') p.sit.z = key + 1;
+  p.x = sx; p.y = sy; p.dir = FACE_DIR[r];
+  sfx('hop'); stat('sit');
+  return true;
+}
+function playerZ() { return G.p.sit && G.p.sit.z != null ? G.p.sit.z : G.p.y; }
+function drawLying(t) {
+  const p = G.p, s = p.sit, bl = s.bl || 150;
+  ctx.save(); ctx.translate(s.hx, s.hy); ctx.rotate(s.ang); ctx.scale(s.sc || 0.82, s.sc || 0.82);
+  ctx.save(); ctx.beginPath(); ctx.rect(-90, -200, 180, 200 + bl - 20); ctx.clip();
+  drawChar(playerChar(), 0, 128, 0, { t: 0, walk: -1, blink: true });
+  ctx.restore();
+  // the blanket, tucked up to the chin
+  ctx.fillStyle = OUT; rr(-54, 66, 108, bl - 62, 20); ctx.fill();
+  ctx.fillStyle = s.col; rr(-50, 70, 100, bl - 70, 17); ctx.fill();
+  ctx.fillStyle = shade(s.col, 0.18); rr(-50, 70, 100, 20, 10); ctx.fill();
+  ctx.fillStyle = shade(s.col, -0.12); rr(-50, bl - 20, 100, 20, 10); ctx.fill();
+  ctx.restore();
+  const k = G.t - (s.t0 || 0);
+  if (k > 2.5) for (let i = 0; i < 3; i++) {
+    const ph = ((k * 0.5) + i / 3) % 1;
+    ctx.globalAlpha = Math.sin(ph * Math.PI);
+    text('z', s.hx + 40 + ph * 40 + i * 6, s.hy - 40 - ph * 90, 34 + i * 6, '#ffffff', 'center', 900);
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ---------- turning ----------
+function turnSpot(it, r) {
+  // the turned piece keeps its corner if it fits; otherwise try a nearby spot
+  const id = it.id;
+  for (const [dx, dy] of [[0, 0], [-1, 0], [0, -1], [-1, -1], [1, 0], [0, 1]]) {
+    const pl = { id, x: it.x + dx, y: it.y + dy, item: it, r };
+    if (placeOk(pl)) return pl;
+  }
+  return null;
+}
+function turnItem(it) {
+  const r = ((it.r || 0) + 1) & 3, pl = turnSpot(it, r);
+  if (!pl) { sfx('error'); toast('There isn\'t room to turn it here.', 'info'); return false; }
+  it.x = pl.x; it.y = pl.y; it.r = r;
+  sfx('thud'); afterDecor();
+  return true;
+}
+function turnOutdoor(o) { o.r = ((o.r || 0) + 1) & 3; sfx('thud'); }
+
 // ---- 60-main.js ----
 // ===== Main loop =====
 let LAST = 0, FRAMES = 0;
@@ -6571,7 +6820,7 @@ function ambienceEnv() {
 function gameplayInput() {
   const p = G.p;
   if (G.trans) return;
-  if (p.sit) { if (tap('B') || tap('A') || nav()[0] || nav()[1]) standUp(); return; }
+  if (p.sit) { const [sx, sy] = nav(); if (tap('B') || tap('A') || sx || sy) standUp(); return; }
   if (tap('A')) { pressA(); return; }
   if (tap('X')) pressX();
   if (inp.rel.X) releaseX();
@@ -6695,6 +6944,7 @@ window.__game = {
   addItem, removeItem, countItem, giveItem, openPad, padLoop, openPockets, talkTo, sellPrice, buyPrice, drawIcon, IT_IDS: () => Object.keys(IT),
   tick(dt) { if (G.err) throw G.err; frame(dt == null ? 1 / 60 : dt); if (G.err) throw G.err; }, KB, PALS, BUILD, BLD, TER, ter, OBJmap: () => OBJ, setObj, objAt, hasSave,
   morningCard, padSettings, creator, nameKeyboard, moveIsland, moveShowCode, ANY, COOK_DISHES, adoptPet, petPet, petInFront, updatePet, hideInvite, hideStart, hideFound, pushSnow, snowDaily, snowGrade, snowmanTalk, layPath, pathLabel, applyPaths, PATH_STYLES, extrasNews, hasPathKit, giftLevel, eatSlot, frontTile, uiRun: run, hideApply, walkable, villWhere, invSize, moveSend, moveGet, moveCodeClean, titleItems, TITLE, eventNow, wrenHere, festivalActive, stat, REC, FISH, BUGS, FOSSILS, TODO, roomDef,
+  sitOn, standUp, turnItem, turnOutdoor, drawFurnR, fwh, itemWH, furnUse, furnTurns, roomFurn, outdoorFurn, placeMode, placeOk, furnAt, aTarget, afterDecor, playerZ, FURN,
   RES, NEWCOMERS, lotState, clearLots, visitorHere, startVisitor, newcomerDay, refreshNpcs, buildingSprite,
 };
 

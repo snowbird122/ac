@@ -425,6 +425,7 @@ const tileC = (x, y) => [(x + 0.5) * A.TS || (x + 0.5) * 72, (y + 0.5) * 72];
     const sx = p.x; await hold('KeyD', 1.6); await hold('KeyS', 0.8); await run(1.5);
     ok(Math.abs(p.x - sx) > 80 && d0() < 260, 'the kitten follows you around (' + d0() + 'px away after walking ' + Math.round(Math.abs(p.x - sx)) + 'px)');
     G.pet.seek = null; p.dir = 3; G.pet.x = p.x + 58; G.pet.y = p.y; await step();
+    { const [fx, fy] = A.frontTile(); const o = A.objAt(fx, fy); if (o && o.t !== 'tree' && o.t !== 'rock') A.setObj(fx, fy, null); }
     await press('Space'); await run(0.3);
     ok(A.S.pet.bond === 1 && A.S.pet.petDay === A.S.day, 'pressing A on the kitten gives it a pat');
     const total = () => A.S.inv.filter(Boolean).reduce((a, s) => a + s.n, 0) + A.S.storage.reduce((a, s) => a + (s.n || 1), 0);
@@ -550,6 +551,88 @@ const tileC = (x, y) => [(x + 0.5) * A.TS || (x + 0.5) * 72, (y + 0.5) * 72];
       ok(A.S.pet === null, 'B on an empty name backs out instead of picking a random name');
       A.S.pet = pet0;
       errCheck('playtest fixes');
+    }
+
+    // --- turning furniture, sitting and lying ---
+    {
+      const leave = async () => { for (let i = 0; i < 12 && (G.busy || G.ui.length); i++) { await press('Escape'); await run(0.1); } };
+      const face = async (tx, ty) => { p.x = (tx + 0.5) * TS; p.y = (ty + 1.4) * TS; p.dir = 1; p.act = null; p.sit = null; await step(); };
+      const bad = [];
+      for (const f of A.FURN) for (let r = 0; r < 4; r++) { try { A.drawFurnR(A.IT[f.id], 0, 0, 0, r); } catch (e) { bad.push(f.id + '@' + r + ': ' + e.message); } }
+      ok(bad.length === 0, 'every piece of furniture draws turned all four ways' + (bad.length ? ' ' + bad.slice(0, 3).join('; ') : ''));
+      const items0 = A.S.home.items, lv0 = A.S.houseLv;
+      A.S.houseLv = 3; A.S.home.items = []; A.setRoom('home'); G.npcs = []; await run(0.3);
+      const H = A.S.home.items, add = it => { H.push(it); A.afterDecor(); return it; };
+      // turn a sofa through its own menu
+      const sofa = add({ id: 'whitesofa', x: 4, y: 2 });
+      await face(4, 2);
+      ok(A.aTarget() && A.aTarget().k === 'rfurn', 'facing your sofa offers it');
+      await press('Space'); ok(await pickOpt(/Turn it/), 'your sofa has "Turn it"');
+      await run(0.3);
+      ok(sofa.r === 1 && A.itemWH(sofa).join() === '1,2', 'a turned sofa faces left and is 1 wide, 2 deep');
+      ok(A.furnAt(sofa.x, sofa.y + 1) === sofa && A.furnAt(sofa.x + 1, sofa.y) !== sofa, 'the turned sofa takes up its new spaces');
+      await leave();
+      ok(!G.busy && !G.ui.length, 'B leaves the furniture menu');
+      // a piece boxed in cannot turn
+      const shelf = add({ id: 'cabinshelf', x: 2, y: 0 }); for (const x of [1, 2, 3]) add({ id: 'logchair', x, y: 1 });
+      ok(A.turnItem(shelf) === false && !shelf.r && shelf.x === 2, 'a piece with no room to turn stays put');
+      await run(0.1);
+      // sit on your own chair, turned right
+      const chair = add({ id: 'logchair', x: 7, y: 2, r: 3 });
+      await face(7, 2);
+      await press('Space'); ok(await pickOpt(/Sit down/), 'your chair offers "Sit down"');
+      await run(0.5);
+      ok(p.sit && p.dir === 3, 'sitting on a chair turned right faces you right');
+      ok(A.playerZ() > (chair.y + 1) * TS - 4, 'you sit on top of a chair that faces sideways');
+      await press('Escape'); await run(0.2);
+      ok(!p.sit && !G.busy, 'B stands you up');
+      chair.r = 2; A.sitOn(chair, 7, 2, false);
+      ok(p.sit && p.dir === 1 && A.playerZ() < (chair.y + 1) * TS - 4, 'on a chair facing away you face away, behind its back');
+      await press('Space'); await run(0.2); ok(!p.sit, 'A stands you up too');
+      // lie in a bed turned left
+      const bed = add({ id: 'whitebed', x: 1, y: 4, r: 1 });
+      await face(1, 5);
+      ok(A.aTarget() && A.aTarget().k === 'rfurn', 'facing your bed offers it');
+      await press('Space'); ok(await pickOpt(/Lie down/), 'your bed offers "Lie down"');
+      await run(3);
+      ok(p.sit && p.sit.lie && Math.abs(p.sit.ang - Math.PI / 2) < 1e-6, 'lying in a bed turned left puts your head at the headboard');
+      errCheck('lying in bed');
+      await hold('KeyS', 0.3); ok(!p.sit, 'pressing down gets you out of bed');
+      // place a new bench and turn it before putting it down
+      let placed = null;
+      A.uiRun(async () => { placed = await A.placeMode('logbench', null); });
+      await run(0.2);
+      await press('Tab'); ok(G.place && G.place.r === 1, 'Y turns a piece while you place it');
+      G.place.x = 9; G.place.y = 4; await press('Space'); await run(0.2);
+      ok(placed && placed.r === 1 && A.placeOk({ id: 'logbench', x: 9, y: 4, r: 1 }) === true, 'the piece goes down turned');
+      A.saveGame(true);
+      const snapH = JSON.parse(store['acorncove-save']).home.items;
+      ok(snapH.some(i => i.id === 'whitesofa' && i.r === 1) && snapH.some(i => i.id === 'whitebed' && i.r === 1), 'turned furniture is saved');
+      // a neighbor's chair: A sits straight away
+      A.S.houseLv = lv0; A.S.home.items = items0;
+      A.setRoom('v_barnaby'); G.npcs = []; await run(0.3);
+      const vc = G.rd.items.find(i => i.id === 'cabinchair');
+      await face(vc.x, vc.y);
+      const tg = A.aTarget();
+      ok(tg && tg.k === 'fsit' && tg.label === 'Sit', 'a neighbor\'s armchair says "Sit"');
+      await press('Space'); await run(0.3); ok(p.sit, 'A sits in a neighbor\'s armchair');
+      await press('Escape'); await run(0.2);
+      const vbed = G.rd.items.find(i => A.IT[i.id].sh === 'bed');
+      if (vbed) { await face(vbed.x, vbed.y + 1); const t2 = A.aTarget(); ok(t2 && t2.label === 'Lie down', 'a neighbor\'s bed says "Lie down"'); }
+      // outdoors: a chair can be turned and sat on
+      A.setRoom('out'); await run(0.3); G.npcs = [];
+      let spot = null; for (let y = 24; y < 50 && !spot; y++) for (let x = 10; x < 70 && !spot; x++) if (A.ter(x, y) === 0 && A.ter(x, y + 1) === 0 && !A.objAt(x, y) && !A.objAt(x, y + 1) && A.walkable(x, y) && A.walkable(x, y + 1)) spot = [x, y];
+      const oc = { t: 'furn', id: 'logchair' }; A.setObj(spot[0], spot[1], oc);
+      await face(spot[0], spot[1]);
+      await press('Space'); ok(await pickOpt(/Turn it/), 'an outdoor chair has "Turn it"');
+      await run(0.2); ok(oc.r === 1, 'the outdoor chair turns');
+      await leave();
+      await face(spot[0], spot[1]);
+      await press('Space'); ok(await pickOpt(/Sit down/), 'an outdoor chair has "Sit down"');
+      await run(0.3); ok(p.sit && p.dir === 2, 'you sit facing the way the outdoor chair faces');
+      await press('Escape'); await run(0.2);
+      A.setObj(spot[0], spot[1], null);
+      errCheck('furniture');
     }
 
     // --- cooking ---
