@@ -19,9 +19,11 @@ function playerSt(t) {
 }
 function drawPlayer(t) {
   const p = G.p, st = playerSt(t);
+  if (p.swim) { drawSwimmer(t); if (p.emote && !(p.dive)) drawEmote(p.x, p.y + 50, p.emote, t); return; }
   if (p.sit && p.sit.lie) { drawLying(t); return; }
+  reactPose(st);
   if (st.squat) { ctx.save(); ctx.translate(p.x, p.y); ctx.scale(1, 1 - st.squat * 0.14); ctx.translate(-p.x, -p.y); }
-  drawChar(playerChar(), p.x, p.y, p.dir, st);
+  drawChar(playerChar(), p.x, p.y - (st.hop || 0), st.danceDir != null ? st.danceDir : p.dir, st);
   if (st.squat) ctx.restore();
   if (p.emote) drawEmote(p.x, p.y, p.emote, t);
   if (p.hold && IT[p.hold]) { const bob = Math.sin(t * 4) * 6; ctx.fillStyle = 'rgba(255,255,255,0.55)'; circ(p.x, p.y - 200 + bob, 52); ctx.fill(); drawIcon(p.hold, p.x, p.y - 200 + bob, 84, t); }
@@ -30,7 +32,9 @@ function drawPlayer(t) {
 }
 function drawNpc(n, t) {
   const st = { t: n.t, walk: n.walk, blink: blinkAt(n.t, n.x), nod: n.talk && n.talking, sit: n.sleeping, happy: n.happy > 0 };
-  drawChar(n.c, n.x, n.y, n.dir, st);
+  const hop = n.dance > 0 ? Math.abs(Math.sin(n.dance * 10)) * 12 : 0;
+  drawChar(n.c, n.x, n.y - hop, n.dir, st);
+  if (n.extra) n.extra(n, t);
   if (n.emote) drawEmote(n.x, n.y, n.emote, t);
 }
 
@@ -159,6 +163,7 @@ function drawOutdoor(t, dt) {
   const [tx0, ty0, tx1, ty1] = visTiles(1);
   drawWaterFX(tx0, ty0, tx1, ty1, t);
   drawFishShadows(t);
+  drawSeaShadows(t);
   // flat things first
   const list = [];
   for (const o of OBJ.values()) {

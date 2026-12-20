@@ -44,7 +44,7 @@ function furnAt(tx, ty) { if (!G.rd || !G.rd.items) return null; let best = null
 
 // ---- collision ----
 function tileSolid(tx, ty) {
-  if (G.room === 'out') return !walkable(tx, ty);
+  if (G.room === 'out') return G.swimSolid ? !seaTile(tx, ty) : !walkable(tx, ty);
   const rd = G.rd, dX = rd.w >> 1;
   if (ty === rd.h && tx === dX) return false;
   if (tx < 0 || ty < 0 || tx >= rd.w || ty >= rd.h) return true;
@@ -64,6 +64,7 @@ function playerChar() { return { kind: 'human', skin: S.skin, hair: S.hair, hair
 
 function surfaceAt(tx, ty) {
   if (G.room !== 'out') return 'floor';
+  if (G.p && G.p.swim) return 'water';
   const t = ter(tx, ty);
   if (t === T_SAND) return 'sand'; if (t === T_BRIDGE || t === T_PIER) return 'wood'; if (t === T_PATH || t === T_DIRT || t === T_BRICK) return 'path';
   if (PAL.snow) return 'snow';
@@ -73,12 +74,14 @@ function surfaceAt(tx, ty) {
 function movePlayer(dt) {
   const p = G.p;
   let mx = inp.mx, my = inp.my; const m = Math.hypot(mx, my);
+  if (p.dive) { p.walk = -1; return; }
   if (m < 0.2) { p.walk = -1; p.push = 0; p.idle += dt; return; }
   p.idle = 0;
   if (Math.abs(mx) > Math.abs(my) * 1.05) p.dir = mx < 0 ? 2 : 3; else p.dir = my < 0 ? 1 : 0;
-  pushSnow();
+  if (!p.swim) pushSnow();
   const creep = G.netHold, run = inp.held.B && !creep;
-  const spd = (creep ? 80 : run ? 410 : 235) * Math.min(1, m) * (p.energyT > 0 && !creep ? (run ? 1.25 : 1.12) : 1);
+  const spd = (creep ? 80 : run ? 410 : 235) * Math.min(1, m) * (p.energyT > 0 && !creep ? (run ? 1.25 : 1.12) : 1) * (p.swim ? 0.6 : 1);
+  G.swimSolid = !!p.swim;
   const vx = mx / Math.max(m, 0.001) * spd, vy = my / Math.max(m, 0.001) * spd;
   const ox = p.x, oy = p.y;
   // x axis with corner nudge
@@ -88,6 +91,7 @@ function movePlayer(dt) {
   let ny = p.y + vy * dt;
   if (boxFree(p.x, ny)) p.y = ny;
   else if (Math.abs(vx) < Math.abs(vy) * 0.5) nudge(p, 'x', Math.sign(vy));
+  G.swimSolid = false;
   // characters are solid
   for (const n of G.npcs) {
     if (n.hidden) continue;
@@ -150,7 +154,7 @@ function setRoom(id, x, y, dir) {
   if (G.rd) buildRoomSolid();
   if (x == null || y == null) { if (G.rd) { x = ((G.rd.w >> 1) + 0.5) * TS; y = (G.rd.h - 0.3) * TS; } else { x = 28.5 * TS; y = 34 * TS; } }
   if (!(dir >= 0 && dir <= 3)) dir = G.rd ? 1 : 0;
-  G.p.x = x; G.p.y = y; G.p.dir = dir; G.p.walk = -1; G.p.act = null; G.p.sit = null;
+  G.p.x = x; G.p.y = y; G.p.dir = dir; G.p.walk = -1; G.p.act = null; G.p.sit = null; G.p.swim = false; G.p.dive = null; G.p.react = null; G.p.emote = null;
   G.bugs = []; G.fish = []; G.bobber = null; G.wasps = null; G.parts = []; G.place = null; G.netHold = false;
   refreshNpcs(true); snapCam();
   G.locT = 3; G.locName = id === 'out' ? 'Acorn Cove' : (G.rd && G.rd.name) || '';
@@ -185,6 +189,7 @@ function actSwing() { const a = G.p.act; if (!a) return 0; const k = a.t / a.dur
 // what's in front: used for prompts and A presses
 function aTarget() {
   if (G.room !== 'out') return roomTarget();
+  if (G.p.swim) return G.p.dive ? null : swimTarget();
   const n = npcInFront(); if (n) return { k: 'talk', n, label: 'Talk to ' + n.name };
   const [px, py] = playerTile(), own = objAt(px, py);
   if (own && own.t === 'item') return { k: 'pick', o: own, label: 'Pick up ' + ((IT[own.id] || {}).name || 'item') };
@@ -210,7 +215,7 @@ function aTarget() {
   if (petInFront()) return { k: 'pet', label: 'Pet ' + S.pet.name };
   const b = doorAt(x, y); if (b) return { k: 'door', b, label: lotState(b) ? 'Read the sign' : 'Go inside ' + b.name };
   if (G.star && G.star.t < 1.2 && !G.star.wished) return { k: 'wish', label: 'Make a wish!' };
-  return null;
+  return swimInTarget();
 }
 function roomTarget() {
   const n = npcInFront(); if (n) return { k: 'talk', n, label: 'Talk to ' + n.name };
@@ -238,6 +243,7 @@ function npcInFront() {
   return best;
 }
 function xLabel() {
+  if (G.p.swim) return null;
   const k = eqKind(); if (!k) return null;
   const [x, y] = frontTile(); const o = G.room === 'out' ? objAt(x, y) : null;
   if (k === 'net') return G.netHold ? 'Release to swing' : 'Swing net (hold to sneak)';
@@ -278,6 +284,9 @@ function pressA() {
     case 'pet': petPet(); break;
     case 'snowman': run(() => snowmanTalk(tg.o)); break;
     case 'snowball': run(() => snowballTalk(tg.o)); break;
+    case 'swimin': swimIn(); break;
+    case 'swimout': swimOut(); break;
+    case 'dive': startDive(); break;
   }
 }
 function sitDown() { const p = G.p, [x, y] = frontTile(); p.sit = { x: p.x, y: p.y }; p.x = (x + 0.5) * TS; p.y = (y + 0.75) * TS; p.dir = 0; sfx('hop'); }
@@ -342,6 +351,7 @@ function hitRock(o) {
 function digFront() {
   const [x, y] = frontTile(), o = objAt(x, y), t = ter(x, y);
   const px = (x + 0.5) * TS, py = (y + 0.5) * TS;
+  if (treasureDig(x, y)) return;
   if (o) {
     if (o.t === 'rock') { hitRock(o); useTool(); return; }
     if (o.t === 'crack') {
@@ -393,6 +403,7 @@ function castSpot() {
 }
 function pressX() {
   if (G.p.act || G.trans || G.p.sit) return;
+  if (G.p.swim) { if (!G._swimHint || G.t - G._swimHint > 6) { G._swimHint = G.t; toast('You can\'t use tools while swimming. Press A to dive!', 'info'); } return; }
   const k = eqKind();
   if (!k) { if (!G._noToolHint || G.t - G._noToolHint > 8) { G._noToolHint = G.t; toast('Hold a tool to use X. Press LB or RB to pick one!'); } return; }
   if (k === 'rod') { rodPress(); return; }

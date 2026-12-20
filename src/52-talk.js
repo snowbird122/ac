@@ -102,6 +102,7 @@ async function talkTo(n) {
 }
 
 async function villChat(n, v, vs, F, L) {
+  if (await reactTeach(n, v, vs, F)) return;
   emote(n, 'note');
   const line = Math.random() < 0.35 && HOBBY_LINES[v.hobby] ? pick(HOBBY_LINES[v.hobby]) : pick(L.chat);
   await say(n, F(line));
@@ -235,6 +236,8 @@ async function staffTalk(n) {
   if (n.staff === 'pemberton') return pembertonTalk(n);
   if (n.staff === 'wren') return wrenTalk(n);
   if (n.staff === 'hazel') return hazelTalk(n);
+  if (n.staff === 'rocco') return roccoTalk(n);
+  if (n.staff === 'rowan') return rowanTalk(n);
 }
 
 async function juniperTalk(n) {
@@ -324,6 +327,7 @@ function shopRows(tab) {
     for (const id of ['net', 'rod', 'shovel', 'axe', 'can', 'sling']) add(id, 'Tool', false);
     for (const it of Object.values(IT)) if (it.cat === 'sapling') add(it.id, 'Sapling', false);
     for (const id of ['medicine', 'wrap', 'popper', 'sparkler']) add(id, 'Goods', false);
+    for (const id of ['wetsuitblue', 'wetsuitred', 'wetsuitgreen', 'wetsuitblack']) add(id, 'Wetsuit', false);
   }
   return rows;
 }
@@ -357,7 +361,7 @@ async function sellFlow(box) {
       const c = await choose('', 'Sell how many ' + it.name + '?', ['Just one (' + fmt(price(s)) + ')', 'All ' + s.n + ' (' + fmt(price(s) * s.n) + ')', 'Never mind'], { cancel: 2 });
       if (c === 2) continue;
       k = c === 1 ? s.n : 1;
-    } else if ((it.cat === 'fish' || it.cat === 'bug' || it.cat === 'fossil') && !S.mus[it.cat].includes(s.id)) {
+    } else if (MUSCAT[it.cat] && !S.mus[it.cat].includes(s.id)) {
       const c = await choose('', 'The museum doesn\'t have this ' + it.name + ' yet. Sell it anyway?', ['Sell it', 'Keep it'], { cancel: 1 });
       if (c === 1) continue;
     }
@@ -381,12 +385,12 @@ async function pembertonTalk(n) {
     const k = await choose(n, 'What brings you here?', opts.map(o => o[0]), { cancel: opts.length - 1 });
     const a = opts[k][1];
     if (a === 'bye') { await say(n, 'Mmm... take your time out there. Slow and steady...'); return; }
-    if (a === 'how') { const f = S.mus.fish.length, b = S.mus.bug.length, o = S.mus.fossil.length; await say(n, 'Let me see... ' + f + ' of ' + FISH.length + ' fish, ' + b + ' of ' + BUGS.length + ' bugs, and ' + o + ' of ' + FOSSILS.length + ' fossils.|' + (f + b + o === FISH.length + BUGS.length + FOSSILS.length ? 'Every single one! You are a true naturalist!' : 'Remember, different creatures appear in different months and hours. Some only in the rain!')); }
+    if (a === 'how') { const f = S.mus.fish.length, b = S.mus.bug.length, o = S.mus.fossil.length, se = S.mus.sea.length; await say(n, 'Let me see... ' + f + ' of ' + FISH.length + ' fish, ' + b + ' of ' + BUGS.length + ' bugs, ' + se + ' of ' + SEA.length + ' sea creatures, and ' + o + ' of ' + FOSSILS.length + ' fossils.|' + (f + b + o + se === FISH.length + BUGS.length + FOSSILS.length + SEA.length ? 'Every single one! You are a true naturalist!' : 'Remember, different creatures appear in different months and hours. Some only in the rain!')); }
     if (a === 'assess') await assessFossils(n);
     if (a === 'don') await donate(n);
   }
 }
-function canDonate(s) { const it = IT[s.id]; return it && (it.cat === 'fish' || it.cat === 'bug' || it.cat === 'fossil') && !S.mus[it.cat].includes(s.id); }
+function canDonate(s) { const it = IT[s.id]; return it && MUSCAT[it.cat] && !S.mus[it.cat].includes(s.id); }
 async function donate(n) {
   if (!S.inv.some(s => s && canDonate(s))) { await say(n, 'Hmm... nothing new for the collection right now. Fish, bugs, and assessed fossils, please. Ones we don\'t have yet!'); return; }
   for (;;) {
@@ -394,7 +398,7 @@ async function donate(n) {
     if (i < 0) return;
     const s = S.inv[i], it = IT[s.id];
     S.mus[it.cat].push(s.id); removeSlot(i, 1); stat('donate'); todo('donate'); sfx('sparkle');
-    const where = { fish: 'the aquarium', bug: 'the bug house', fossil: 'the fossil hall' }[it.cat];
+    const where = { fish: 'the aquarium', bug: 'the bug house', fossil: 'the fossil hall', sea: 'the aquarium\'s new sea tank' }[it.cat];
     await say(n, 'Ohh... ' + aName(it.name) + '! Splendid! I will put it in ' + where + ' right away.|' + (it.q || ''));
     if (!S.inv.some(sl => sl && canDonate(sl))) return;
   }
@@ -413,7 +417,7 @@ async function assessFossils(n) {
   await say(n, (got.length === 1 ? 'This is ' + aName(names[0]) + '!' : 'These are: ' + names.join(', ') + '.') + ' Would you like to donate ' + (got.length === 1 ? 'it' : 'them') + '?');
 }
 async function exhibitInfo(cat) {
-  const list = cat === 'fish' ? FISH : cat === 'bug' ? BUGS : FOSSILS, have = S.mus[cat];
+  const list = cat === 'fish' ? FISH.concat(SEA) : cat === 'bug' ? BUGS : FOSSILS, have = cat === 'fish' ? S.mus.fish.concat(S.mus.sea) : S.mus[cat];
   const rows = list.map(it => {
     const d = have.includes(it.id);
     if (!d) return { label: '???', sub: 'Not donated yet', iconFn: (x, y, sz) => { ctx.fillStyle = 'rgba(120,90,70,0.25)'; circ(x, y, sz * 0.32); ctx.fill(); text('?', x, y, sz * 0.4, 'rgba(120,90,70,0.6)', 'center', 900); }, detail: ['Still missing from the collection.'] };
@@ -544,11 +548,13 @@ async function roomFurn(it) {
   for (;;) {
     const acts = [], labels = [];
     if (use) { acts.push('use'); labels.push(use === 'lie' ? 'Lie down' : 'Sit down'); }
+    if (f.sh === 'record') { acts.push('record'); labels.push('Play a record'); }
     if (furnTurns(f)) { acts.push('turn'); labels.push('Turn it'); }
     acts.push('move', 'pocket', 'leave'); labels.push('Move it', 'Put it in my pockets', 'Leave it');
     const k = await choose('', 'Your ' + f.name + '.', labels, { cancel: labels.length - 1, sel });
     const a = acts[k];
     if (a === 'use') { sitOn(it, tx, ty, false); return; }
+    if (a === 'record') { await recordMenu(); return; }
     if (a === 'turn') { turnItem(it); sel = k; continue; }
     if (a === 'move') { const r = await placeMode(it.id, it); if (r) { it.x = r.x; it.y = r.y; it.r = r.r; afterDecor(); } return; }
     if (a === 'pocket') {

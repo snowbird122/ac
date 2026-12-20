@@ -71,6 +71,7 @@ function updatePet(dt) {
   const pt = G.pet, p = G.p;
   pt.t += dt;
   if (pt.emT > 0) { pt.emT -= dt; if (pt.emT <= 0) pt.emote = null; }
+  if (p.swim && G.room === 'out') { pt.seek = null; petWaitAshore(pt, dt); return; }
   if (pt.hop > 0) pt.hop = Math.max(0, pt.hop - dt);
   // once a day the pet sniffs out a little treasure
   if (G.room === 'out' && S.pet.findDay !== TM.dayKey && !pt.seek) {
@@ -205,7 +206,7 @@ async function adoptPet(n) {
 
 // ---------- hide-and-seek ----------
 const HIDE_SECS = 180;
-function hideOk() { return G.room === 'out' && TM.hour >= 7 && TM.hour < 19 && !isRaining() && !G.hide; }
+function hideOk() { return G.room === 'out' && TM.hour >= 7 && TM.hour < 19 && !isRaining() && !G.hide && !G.contest; }
 function hideHostToday(v) { return S.daily && S.daily.hideHost === v.id && !S.daily.hideDone; }
 async function hideInvite(n, v, F) {
   if (!hideOk()) { await say(n, F('Let\'s play hide-and-seek when it\'s daytime and not raining, {cp}!')); return; }

@@ -123,10 +123,11 @@ addEventListener('pointerdown', () => audioUnlock());
 const KB = {
   A: ['Space', 'Enter', 'KeyE'], B: ['Escape', 'Backspace', 'ShiftLeft', 'ShiftRight'], X: ['KeyF'], Y: ['Tab', 'KeyI'],
   LB: ['KeyQ', 'KeyZ'], RB: ['KeyR', 'KeyC'], LT: ['KeyM'], RT: ['KeyJ'],
+  RS: ['KeyV'],
   UP: ['ArrowUp', 'KeyW'], DOWN: ['ArrowDown', 'KeyS'], LEFT: ['ArrowLeft', 'KeyA'], RIGHT: ['ArrowRight', 'KeyD'],
 };
 const BTN = Object.keys(KB);
-const PADIDX = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
+const PADIDX = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, RS: 11, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
 const inp = { held: {}, pr: {}, rel: {}, mx: 0, my: 0, padSeen: false, navKey: null, navT: 0, navOut: [0, 0], lastPad: false };
 function pollInput(dt) {
   let pads = [];
@@ -137,6 +138,7 @@ function pollInput(dt) {
   for (const p of pads) {
     if (!p || !p.buttons) continue; inp.padSeen = true;
     for (const b of BTN) { const bt = p.buttons[PADIDX[b]]; if (bt && (bt.pressed || bt.value > 0.5)) { h[b] = true; anyPad = true; } }
+    { const vw = p.buttons[8]; if (vw && vw.pressed) { h.RS = true; anyPad = true; } }
     let ax = p.axes[0] || 0, ay = p.axes[1] || 0;
     if (Math.hypot(ax, ay) < 0.25) { ax = 0; ay = 0; } else anyPad = true;
     if (Math.hypot(ax, ay) > Math.hypot(mx, my)) { mx = ax; my = ay; }

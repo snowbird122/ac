@@ -14,11 +14,12 @@ function newState(o) {
   const s = {
     v: 1, seed: o.seed || ((Math.random() * 1e9) | 0), name: o.name || 'Sunny', skin: o.skin || 0, hair: o.hair || 0, hairCol: o.hairCol || 0, eyes: o.eyes || 0,
     top: o.top || 'tee', hat: null, specs: null, bday: o.bday || [1, 1], acorns: 1000, loan: 5000, houseLv: 0, roof: '#d0603a', day: null,
-    inv: Array(20).fill(null), eq: -1, storage: [], recipes: START_RECIPES.slice(), mus: { fish: [], bug: [], fossil: [] }, caught: {}, stats: {}, stampsClaimed: {}, todo: {},
+    inv: Array(20).fill(null), eq: -1, storage: [], recipes: START_RECIPES.slice(), mus: { fish: [], bug: [], fossil: [], sea: [] }, caught: {}, stats: {}, stampsClaimed: {}, todo: {},
     vill: {}, mail: [], mailFlags: {}, home: { wall: 'wplain', floor: 'fwood', items: [] }, objs: null, pos: null, room: 'out', wishes: 0, stock: null, req: {}, tasks: [], talked: {}, gifted: {},
     festDone: null, daily: {}, native: null, newHybrid: 0, morningCard: false, intro: 0, wardrobe: ['tee', o.top || 'tee'], swollen: false, played: 0, stampSeen: {},
     moved: {}, moveIn: null, visitor: null, nextVisit: null, newNeighbor: null, lotsClear: 1,
     pet: null, paths: {}, pathStyle: 'stone', news12: 0,
+    news13: 0, tmap: null, contest: {}, records: [], homeSong: null, reacts: ['wave', 'happy', 'laugh'], rowanMet: 0, gotPlayer: 0,
   };
   for (const v of VILL) s.vill[v.id] = { fr: 0, met: false, thank: false, photo: false };
   return s;
@@ -101,7 +102,7 @@ function toast(msg, kind) { G.toasts.push({ msg, kind: kind || 'info', t: 0, lif
 function serialize() {
   if (!S) return null;
   S.objs = []; for (const [k, o] of OBJ) S.objs.push([k, o]);
-  if (G.p) S.pos = { x: G.p.x, y: G.p.y, dir: G.p.dir }; S.room = G.room;
+  if (G.p) S.pos = { x: G.p.x, y: G.p.y, dir: G.p.dir, swim: G.p.swim && G.room === 'out' ? 1 : 0 }; S.room = G.room;
   return JSON.stringify(S);
 }
 function saveGame(quiet) {
@@ -118,6 +119,7 @@ function loadGame() {
     for (const k in base) if (s[k] === undefined) s[k] = base[k];
     for (const v of VILL) if (!s.vill[v.id]) s.vill[v.id] = { fr: 0, met: false, thank: false, photo: false };
     S = s; fixInv();
+    if (!S.mus.sea) S.mus.sea = [];
     OBJ = new Map();
     if (s.objs) for (const [k, o] of s.objs) OBJ.set(k, o); else genObjects(S.seed);
     S.objs = null;

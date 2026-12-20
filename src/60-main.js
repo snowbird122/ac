@@ -3,6 +3,7 @@ let LAST = 0, FRAMES = 0;
 
 function musicFor() {
   if (G.mode === 'title') return 'title';
+  { const sm = seasideMusic(); if (sm) return sm; }
   if (G.room !== 'out' && G.rd) return G.rd.song || 'home';
   if (festivalActive() && Math.abs(G.p.x / TS - PLAZA.x) < 12 && Math.abs(G.p.y / TS - PLAZA.y) < 10) return 'festival';
   const h = TM.hour;
@@ -40,6 +41,7 @@ function ambienceEnv() {
 function gameplayInput() {
   const p = G.p;
   if (G.trans) return;
+  if (tap('RS')) { run(reactWheel); return; }
   if (p.sit) { const [sx, sy] = nav(); if (tap('B') || tap('A') || sx || sy) standUp(); return; }
   if (tap('A')) { pressA(); return; }
   if (tap('X')) pressX();
@@ -99,9 +101,10 @@ function frame(dt) {
     if (!G.busy || G.p.act) updateAct(dt);
     if (!blocking) movePlayer(dt);
   }
-  if (!G.busy) { updateNpcs(dt); updateBugs(dt); updateFish(dt); updateWasps(dt); updateBalloon(dt); updateStar(dt); updatePet(dt); updateHide(dt); }
+  if (!G.busy) { updateNpcs(dt); updateBugs(dt); updateFish(dt); updateWasps(dt); updateBalloon(dt); updateStar(dt); updatePet(dt); updateHide(dt); updateSeaside(dt); }
   if (G.pathsFor !== S) applyPaths();
   if (!S.news12 && !G.busy && !G.ui.length) extrasNews();
+  else if (!S.news13 && !G.busy && !G.ui.length) seasideNews();
   if (G.p.energyT > 0) { G.p.energyT -= dt; if (Math.random() < dt * 3) burst(G.p.x, G.p.y - 30, 'sparkle', 1, '#fff6a0'); }
   else if (G.wasps) updateWasps(dt);
   if (G.p.sparkT > 0) { G.p.sparkT -= dt; if (Math.random() < dt * 14) burst(G.p.x + (G.p.dir === 2 ? -52 : 52), G.p.y - 116, 'sparkle', 2, pick(['#fff6a0', '#ffd040', '#ffffff'])); }
@@ -123,7 +126,7 @@ function frame(dt) {
     // keep the world as a dim backdrop behind full-screen menus
     if (G.room === 'out') drawOutdoor(t, 0); else drawIndoor(t, 0);
   }
-  if (!full && !G.trans) { drawHUD(t); drawHideHud(); }
+  if (!full && !G.trans) { drawHUD(t); drawHideHud(); drawSeasideHud(); }
   drawUI(t);
   drawToasts();
   ctx.restore();
@@ -166,6 +169,7 @@ window.__game = {
   morningCard, padSettings, creator, nameKeyboard, moveIsland, moveShowCode, ANY, COOK_DISHES, adoptPet, petPet, petInFront, updatePet, hideInvite, hideStart, hideFound, pushSnow, snowDaily, snowGrade, snowmanTalk, layPath, pathLabel, applyPaths, PATH_STYLES, extrasNews, hasPathKit, giftLevel, eatSlot, frontTile, uiRun: run, hideApply, walkable, villWhere, invSize, moveSend, moveGet, moveCodeClean, titleItems, TITLE, eventNow, wrenHere, festivalActive, stat, REC, FISH, BUGS, FOSSILS, TODO, roomDef,
   sitOn, standUp, turnItem, turnOutdoor, drawFurnR, fwh, itemWH, furnUse, furnTurns, roomFurn, outdoorFurn, placeMode, placeOk, furnAt, aTarget, afterDecor, playerZ, FURN,
   RES, NEWCOMERS, lotState, clearLots, visitorHere, startVisitor, newcomerDay, refreshNpcs, buildingSprite,
+  shopRows, SEA, MUSCAT, swimIn, swimOut, startDive, seaTile, wearingWetsuit, shoreY, updateSea, readTreasureMap, ensureTreasure, treasureDig, digFront, gotCritter, readBottle, CONTEST, contestEnd, roccoHere, rowanHere, RECORDS, REC_IDS, seasideMusic, musicFor, recordMenu, doReact, knownReacts, REACTS, REACT_TEACH, reactWheel, padLog, exhibitInfo, donate, seasideNews, playerTile, PLAZA, mapCanvas, iconArt, reactIcon, seaIcon,
 };
 
 if (!window.__noBoot) {

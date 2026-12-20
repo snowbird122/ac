@@ -25,6 +25,7 @@ function slotOptions(i) {
   if (c === 'present') out.push(['Open it', 'open']);
   if (c === 'pouch') out.push(['Open it', 'pouch']);
   if (c === 'bottle') out.push(['Read the message', 'bottle']);
+  if (s.id === 'tmap') out.push(['Read the map', 'tmap']);
   if (c === 'recipe') out.push(['Learn the recipe', 'learn']);
   if (s.id === 'wrap') out.push(['Wrap something', 'wrap']);
   if (s.id === 'popper') out.push(['Pop it!', 'popper']);
@@ -53,6 +54,7 @@ async function slotActions(i) {
     case 'open': return openPresent(i);
     case 'pouch': { const amt = 800 + Math.floor(Math.random() * 13) * 100; removeSlot(i, 1); S.acorns += amt; sfx('coins'); await itemCard('pouch', 'There were ' + fmt(amt) + ' acorns inside!', null); return; }
     case 'bottle': return readBottle(i);
+    case 'tmap': await readTreasureMap(); return 'close';
     case 'learn': {
       const rec = s.rec;
       if (!rec || !IT[rec]) { removeSlot(i, 1); return; }
@@ -184,6 +186,13 @@ async function wrapWith(i) {
 const BOTTLE_FROM = ['A sailor far away', 'Someone on a distant island', 'A friendly lighthouse keeper', 'A traveler', 'A kid on holiday'];
 async function readBottle(i) {
   removeSlot(i, 1);
+  if (Math.random() < 0.25) {
+    giveItem('tmap', 1); stat('letter');
+    await letterView({ from: pick(BOTTLE_FROM), text: 'Ahoy! Long ago I buried a treasure on an island just like yours, and I never went back for it. Maybe this map will lead you to something special. Dig where the X is!', att: { id: 'tmap', n: 1 } });
+    sfx('star');
+    await itemCard('tmap', 'You found a treasure map!', 'Read it from your pockets, then dig at the X with a shovel.');
+    return;
+  }
   const unknown = BOTTLE_RECIPES.filter(r => !S.recipes.includes(r) && IT[r]);
   if (unknown.length && Math.random() < 0.85) {
     const r = pick(unknown);

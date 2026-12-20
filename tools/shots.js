@@ -19,6 +19,7 @@ const driver = `
     rain: [2026, 6, 16, 14], spring: [2026, 4, 5, 11], fireworks: [2026, 8, 2, 20, 40], lights: [2026, 12, 18, 18, 30],
     store: [2026, 6, 15, 10], museum: [2026, 6, 15, 10], home: [2026, 6, 15, 10], pad: [2026, 6, 15, 10],
     talk: [2026, 6, 15, 10, 30], visitor: [2026, 6, 15, 10, 30], visitorask: [2026, 6, 15, 10, 30], lot: [2026, 6, 15, 16, 30], newnbrs: [2026, 6, 15, 11], newtalk: [2026, 6, 15, 11], pockets: [2026, 6, 15, 10], log: [2026, 6, 15, 10], intro: [2026, 6, 15, 9],
+    swim: [2026, 6, 15, 13], tmap: [2026, 6, 15, 13], contest: [2026, 6, 14, 11], rowan: [2026, 6, 13, 20, 30], react: [2026, 6, 15, 11], reactdone: [2026, 6, 15, 11], seatab: [2026, 6, 15, 11],
     pet: [2026, 12, 15, 11], puppy: [2026, 12, 15, 11], snow: [2026, 12, 15, 11], hide: [2026, 12, 15, 11], dishes: [2026, 12, 15, 11]
   }[s] || [2026, 6, 15, 10];
   at.apply(null, SC);
@@ -29,7 +30,7 @@ const driver = `
   if (s === 'creator') { setTimeout(function () { A.creator(); }, 300); return; }
   setTimeout(function () {
     A.startNewGame({ name: 'Mia', skin: 1, hair: 2, hairCol: 3, eyes: 1, top: 'tee', bday: [5, 12] });
-    if (/^(furn|furn2|sit[0-3]|lie[0-3])$/.test(s)) { A.S.intro = true; G.ui.length = 0; G.busy = false; scene(); return; }
+    if (/^(furn|furn2|sit[0-3]|lie[0-3]|swim|tmap|contest|rowan|react|reactdone|seatab)$/.test(s)) { A.S.intro = true; G.ui.length = 0; G.busy = false; scene(); return; }
     if (s === 'intro') { var n = 0, iv0 = setInterval(function () { key('Space'); if (++n > 9) clearInterval(iv0); }, 220); return; }
     var iv = setInterval(function () {
       if (A.S.intro && !G.busy && !G.ui.length) { clearInterval(iv); scene(); return; }
@@ -88,6 +89,18 @@ const driver = `
       A.S.home.items = I; A.setRoom('home'); place(6.5, 6.7, 1);
       if (seat) setTimeout(function () { try { A.sitOn(seat, 5, 3, false); } catch (e) { console.log('SITERR ' + (e && e.stack)); } console.log('SCENE items=' + A.S.home.items.length + ' room=' + G.room + ' sit=' + JSON.stringify(G.p.sit)); }, 400);
     }
+    if (s === 'swim') {
+      A.S.top = 'wetsuitblue'; var bx = 0;
+      for (var x = 30; x < 70 && !bx; x++) { var sy0 = A.shoreY(x); if (A.walkable(x, sy0 - 1) && A.seaTile(x, sy0 + 1) && A.seaTile(x, sy0 + 3)) bx = x; }
+      var sy = A.shoreY(bx); place(bx + 0.5, sy + 2.2, 3); G.p.swim = true; A.S.news13 = 1;
+      setTimeout(function () { G.sea = [['octopus', 3, 2.6, 1.2], ['seastar', 2, -2.4, 1.6], ['lobster', 4, 1.2, 3.2]].map(function (c) { return { id: c[0], sz: c[1], spd: 0, x: G.p.x + c[2] * A.TS, y: G.p.y + c[3] * A.TS, a: 0, t: 3, life: 99, wt: 9, flee: 0 }; }); }, 500);
+    }
+    if (s === 'tmap') { A.S.news13 = 1; A.S.tmap = null; A.giveItem('tmap', 1); place(30, 36, 0); setTimeout(function () { A.uiRun(A.readTreasureMap); }, 400); }
+    if (s === 'contest') { A.S.news13 = 1; A.refreshNpcs(true); var ro = G.npcs.filter(function (n) { return n.id === 'rocco'; })[0]; if (ro) place(ro.x / A.TS - 1.4, ro.y / A.TS + 0.4, 3); A.giveItem('rod', 1); A.S.eq = A.S.inv.findIndex(function (q) { return q && q.id === 'rod'; }); G.contest = { k: 'fish', t: 134, pts: 56, n: 4, over: false }; }
+    if (s === 'rowan') { A.S.news13 = 1; A.refreshNpcs(true); var rw = G.npcs.filter(function (n) { return n.id === 'rowan'; })[0]; if (rw) place(rw.x / A.TS - 1.6, rw.y / A.TS + 0.6, 3); G.concert = { song: 'r_porch', t: 0, dur: 999 }; }
+    if (s === 'react') { A.S.news13 = 1; A.S.reacts = Object.keys(A.REACTS); place(28.5, 34, 0); setTimeout(function () { A.uiRun(A.reactWheel); }, 400); }
+    if (s === 'reactdone') { A.S.news13 = 1; place(28.5, 34, 0); setTimeout(function () { var nb = G.npcs.filter(function (n) { return n.v; }); nb.slice(0, 2).forEach(function (n, i) { n.x = G.p.x + (i ? -150 : 150); n.y = G.p.y - 20; n.still = true; n.tx = null; }); }, 13500); setTimeout(function () { A.doReact('dance'); }, 14800); }
+    if (s === 'seatab') { A.S.news13 = 1; ['octopus', 'seastar', 'seaurchin', 'shorecrab', 'giantclam', 'seagrapes', 'moonjelly', 'anemone'].forEach(function (id) { A.S.caught[id] = 1; }); setTimeout(function () { A.uiRun(A.padLog); setTimeout(function () { key('KeyR'); setTimeout(function () { key('KeyR'); }, 300); }, 400); }, 400); }
     if (s === 'lot') { A.S.moveIn = { id: 'tansy', day: A.TM.dayKey }; place(42, 31.2, 1); }
     if (s === 'newnbrs' || s === 'newtalk') {
       NCIDS.forEach(function (id) { A.S.moved[id] = A.TM.dayKey; A.S.vill[id].met = true; });

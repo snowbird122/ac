@@ -430,7 +430,7 @@ const tileC = (x, y) => [(x + 0.5) * A.TS || (x + 0.5) * 72, (y + 0.5) * 72];
     ok(A.S.pet.bond === 1 && A.S.pet.petDay === A.S.day, 'pressing A on the kitten gives it a pat');
     const total = () => A.S.inv.filter(Boolean).reduce((a, s) => a + s.n, 0) + A.S.storage.reduce((a, s) => a + (s.n || 1), 0);
     const before = total();
-    A.S.pet.findDay = null; G.pet.outT = 200; await run(14); await untilIdle(40);
+    A.S.pet.findDay = null; G.pet.outT = 200; for (let i = 0; i < 30 && A.S.pet.findDay !== A.S.day; i++) await run(1); await untilIdle(40);
     ok(A.S.pet.findDay === A.S.day && (A.S.stats.petfind || 0) >= 1, 'once a day the kitten sniffs out a treasure');
     ok(total() === before + 1, 'the treasure ends up in your pockets (' + before + ' -> ' + total() + ' things)');
     A.setRoom('home'); await run(0.6);
@@ -633,6 +633,189 @@ const tileC = (x, y) => [(x + 0.5) * A.TS || (x + 0.5) * 72, (y + 0.5) * 72];
       await press('Escape'); await run(0.2);
       A.setObj(spot[0], spot[1], null);
       errCheck('furniture');
+    }
+
+    // --- seaside update: swimming, treasure maps, contests, music nights, reactions ---
+    {
+      const leave = async () => { for (let i = 0; i < 14 && (G.busy || G.ui.length); i++) { await press('Escape'); await run(0.1); } };
+      const clk0 = A.CLK.fixed, top0 = A.S.top;
+      { let freed = 0; for (let i = 0; i < A.S.inv.length && freed < 8; i++) { const s0 = A.S.inv[i]; if (s0 && A.IT[s0.id].cat !== 'tool') { A.S.inv[i] = null; freed++; } } }
+      A.setRoom('out'); await run(0.2); await untilIdle(60);
+      // data
+      ok(A.SEA.length >= 20 && A.SEA.every(s => A.IT[s.id] && A.IT[s.id].cat === 'sea' && s.mon && s.hrs), A.SEA.length + ' sea creatures are real items');
+      const badArt = [];
+      for (const s of A.SEA) { try { A.drawIcon(s.id, 0, 0, 64, 0); } catch (e) { badArt.push(s.id + ': ' + e.message); } }
+      for (const id of ['tmap', 'wetsuitblue', 'derbycup', 'bugcup', 'piratechest']) { try { A.drawIcon(id, 0, 0, 64, 0); } catch (e) { badArt.push(id + ': ' + e.message); } }
+      ok(badArt.length === 0 && errors.length === 0, 'every new icon draws' + (badArt.length ? ' ' + badArt.join('; ') : '') + errors.slice(0, 2).join(' | '));
+      ok(A.REC_IDS.length >= 10 && A.REC_IDS.every(id => A.RECORDS[id].bars.length === 8 && A.RECORDS[id].bars.every(b => b.length === 8)), A.REC_IDS.length + ' records, each 8 bars of 8 steps');
+      for (let i = 0; i < 8 && !A.S.news13; i++) await run(0.2);
+      ok(A.S.news13 === 1, 'the seaside news goes out once');
+      A.S.news13 = 0; await run(0.2);
+      ok(A.S.news13 === 1 && /wetsuit/.test(A.S.mail[0].text) && A.S.mail[0].att && A.S.mail[0].att.id === 'wetsuitblue', 'Juniper mails a wetsuit with the seaside news');
+      ok(Array.isArray(A.S.mus.sea), 'the museum has room for sea creatures');
+      ok(A.shopRows(1).filter(r => /^wetsuit/.test(r.id)).length === 4, 'Bramble sells four wetsuits');
+
+      // --- swimming ---
+      let bx = -1;
+      for (let x = 10; x < A.MW - 10 && bx < 0; x++) { const sy = A.shoreY(x); if (A.walkable(x, sy - 1) && A.seaTile(x, sy) && A.seaTile(x, sy + 1) && A.seaTile(x - 1, sy + 1) && A.seaTile(x + 1, sy + 1) && A.seaTile(x, sy + 3) && !A.objAt(x, sy - 1)) bx = x; }
+      ok(bx >= 0, 'found a beach spot to swim from (x=' + bx + ')');
+      const sy = A.shoreY(bx);
+      const onBeach = async () => { G.npcs = []; p.swim = false; p.dive = null; p.x = (bx + 0.5) * TS; p.y = (sy - 1 + 0.7) * TS; p.dir = 0; await step(); };
+      await onBeach();
+      A.S.top = 'tee';
+      ok(!A.aTarget() || A.aTarget().k !== 'swimin', 'without a wetsuit there is no Swim option');
+      await hold('KeyS', 0.8);
+      ok(!A.seaTile(Math.floor(p.x / TS), Math.floor((p.y - 4) / TS)), 'you can\'t just walk into the sea');
+      await onBeach();
+      A.S.top = 'wetsuitblue';
+      ok(A.wearingWetsuit() && A.aTarget() && A.aTarget().k === 'swimin', 'wearing a wetsuit by the sea offers "Swim"');
+      await press('Space'); await run(0.2); await untilIdle(20);
+      ok(p.swim && A.seaTile(Math.floor(p.x / TS), Math.floor((p.y - 4) / TS)), 'pressing A jumps into the sea');
+      const y1 = p.y; await hold('KeyS', 1.0);
+      ok(p.swim && p.y > y1 + 40 && A.seaTile(Math.floor(p.x / TS), Math.floor((p.y - 4) / TS)), 'you can swim out to sea (' + Math.round(p.y - y1) + 'px)');
+      ok(A.aTarget() && A.aTarget().k === 'dive', 'out at sea, A dives');
+      if (A.S.pet) { await run(0.5); ok(G.pet && A.walkable(Math.floor(G.pet.x / TS), Math.floor((G.pet.y - 4) / TS)), 'your pet waits on dry land while you swim'); }
+      // fishing rod does nothing while swimming
+      A.giveItem('rod', 1); A.S.eq = A.S.inv.findIndex(s => s && s.id === 'rod');
+      await press('KeyF'); await run(0.2);
+      ok(!G.bobber && !p.act, 'tools don\'t work while swimming');
+      // dive for a creature placed right in front
+      const sid = 'octopus', c0 = A.countItem(sid), caught0 = A.S.caught[sid] || 0;
+      G.sea = [{ id: sid, sz: 3, spd: 0, x: p.x, y: p.y + 40, a: 0, t: 2, life: 60, wt: 9, flee: 0 }];
+      p.dir = 0; await press('Space'); await run(1.6); await untilIdle(30);
+      ok(A.countItem(sid) === c0 + 1 && A.S.caught[sid] === caught0 + 1 && (A.S.stats.sea || 0) >= 1, 'diving next to a shadow catches the octopus');
+      G.sea = []; await press('Space'); await run(1.6); await untilIdle(30);
+      ok(!p.dive && p.swim, 'diving with nothing nearby comes back up empty');
+      // shadows appear while you swim
+      for (let i = 0; i < 40 && !(G.sea && G.sea.length); i++) await run(0.25);
+      ok(G.sea.length > 0 && G.sea.every(c => A.seaTile(Math.floor(c.x / TS), Math.floor(c.y / TS))), 'sea creature shadows show up in the sea while swimming');
+      // the save remembers you were swimming
+      A.saveGame(true); ok(JSON.parse(store['acorncove-save']).pos.swim === 1, 'the save remembers you are swimming');
+      // swim back and climb out
+      p.x = (bx + 0.5) * TS; p.y = (sy + 0.7) * TS; p.dir = 1; await step();
+      ok(A.aTarget() && A.aTarget().k === 'swimout', 'facing the beach offers "Climb out" (' + JSON.stringify(A.aTarget()) + ')');
+      await press('Space'); await run(0.2);
+      ok(!p.swim && A.walkable(Math.floor(p.x / TS), Math.floor((p.y - 4) / TS)), 'climbing out puts you back on the sand');
+      ok(!G.sea.length, 'the shadows vanish when you leave the water');
+      errCheck('swimming');
+
+      // --- critter log and museum ---
+      A.uiRun(() => A.padLog()); await run(0.2);
+      ok(top() && top().kind === 'list', 'the Critter Log opens');
+      await press('KeyR'); await run(0.1); await press('KeyR'); await run(0.2);
+      ok(top() && /Sea creatures/.test(top().title) && top().rows.some(r => r.label === 'Octopus'), 'the Critter Log has a Sea tab with your octopus (' + (top() && top().title) + ')');
+      await leave();
+      A.uiRun(() => A.exhibitInfo('fish')); await run(0.2);
+      ok(top() && top().rows.length === A.FISH.length + A.SEA.length, 'the aquarium lists fish and sea creatures');
+      await leave();
+      A.uiRun(() => A.donate({ name: 'Pemberton' })); await run(0.3);
+      for (let i = 0; i < 6 && top() && top().kind !== 'pick'; i++) { await press('Space'); await run(0.1); }
+      const dsel = top() && top().kind === 'pick'; if (dsel) { top().sel = A.S.inv.findIndex(s => s && s.id === 'octopus'); await press('Space'); await run(0.3); }
+      await leave();
+      ok(A.S.mus.sea.includes('octopus'), 'Pemberton takes the octopus for the museum' + (dsel ? '' : ' (no picker: ' + (top() && top().kind) + ')'));
+      errCheck('sea museum');
+
+      // --- treasure maps ---
+      A.S.tmap = null; A.giveItem('tmap', 1);
+      const spot = A.ensureTreasure();
+      ok(spot && A.walkable(spot.x, spot.y) && !A.objAt(spot.x, spot.y), 'a treasure map points at an open spot ' + JSON.stringify(spot));
+      A.uiRun(() => A.readTreasureMap()); await run(0.3);
+      ok(top() && top().kind === 'tmap', 'reading the map shows it');
+      await press('Escape'); await run(0.2); await untilIdle(10);
+      ok(!G.ui.length && A.S.tmap && A.S.tmap.x === spot.x, 'the X stays put after closing the map');
+      A.giveItem('shovel', 1); A.S.eq = A.S.inv.findIndex(s => s && s.id === 'shovel');
+      p.x = (spot.x + 0.5) * TS; p.y = (spot.y + 1.4) * TS; p.dir = 1; G.npcs = []; await step();
+      const fr = A.frontTile(); ok(fr[0] === spot.x && fr[1] === spot.y, 'standing just below the X');
+      const ac0 = A.S.acorns, g0 = A.countItem('gold');
+      await press('KeyF'); await run(0.8); await untilIdle(30);
+      ok(A.S.acorns >= ac0 + 2000 && A.countItem('gold') === g0 + 1 && A.countItem('tmap') === 0 && !A.S.tmap && A.S.stats.treasure === 1, 'digging at the X finds treasure (+' + (A.S.acorns - ac0) + ' acorns)');
+      // message bottles sometimes hold a map
+      A.giveItem('bottle', 1); const bi = A.S.inv.findIndex(s => s && s.id === 'bottle');
+      const M = vm.runInContext('Math', ctxObj), rnd = M.random; M.random = () => 0.1;
+      A.uiRun(() => A.readBottle(bi)); await run(0.2); M.random = rnd; await untilIdle(30);
+      ok(A.countItem('tmap') === 1, 'a message bottle can hold a treasure map (' + A.countItem('tmap') + ' maps, bottle slot ' + bi + ', storage ' + A.S.storage.filter(x => x.id === 'tmap').length + ')');
+      A.removeItem('tmap', 1); A.S.tmap = null;
+      errCheck('treasure');
+
+      // --- Rocco's Sunday contests ---
+      A.CLK.fixed = new Date(2026, 11, 27, 10, 0).getTime(); await run(0.3); await untilIdle(80); await run(0.3);
+      A.refreshNpcs(true);
+      const rocco = G.npcs.find(n => n.id === 'rocco');
+      ok(A.roccoHere() && rocco, 'Rocco is in the plaza on Sunday morning');
+      const ac1 = A.S.acorns;
+      A.uiRun(() => A.talkTo(rocco)); await run(0.2);
+      ok(await pickOpt(/Fishing Derby/), 'Rocco offers the Fishing Derby');
+      ok(await pickOpt(/Ready/), 'and asks if you are ready');
+      await untilIdle(30);
+      ok(G.contest && G.contest.k === 'fish' && G.contest.t > 170, 'the derby starts with a 3 minute clock');
+      A.uiRun(() => A.talkTo(rocco)); await run(0.3); await leave();
+      ok(G.contest && G.contest.k === 'fish' && A.S.daily.contestTries === 1, 'talking to Rocco mid-contest keeps your round going');
+      { const cs = G.contest; G.contest = Object.assign({}, cs, { s: {} }); await run(0.1); ok(!G.contest, 'a contest from another save is dropped'); G.contest = cs; }
+      const fishId = A.FISH.find(f => f.price >= 1000).id;
+      A.gotCritter(fishId); await untilIdle(30);
+      ok(G.contest.pts >= 10 && G.contest.n === 1, 'catching a fish scores points (' + G.contest.pts + ')');
+      A.gotCritter('octopus'); await untilIdle(30);
+      ok(G.contest.n === 1, 'a sea creature doesn\'t count in the fishing derby');
+      G.contest.pts = 140; G.contest.t = 0.05; await run(0.4); await untilIdle(60);
+      ok(!G.contest && A.S.contest.fish === 140 && A.countItem('derbycup') === 1 && A.S.acorns >= ac1 + 5000 && A.countItem('tmap') === 1, 'a gold score wins acorns, the derby cup and a map');
+      ok(A.S.daily.contestTries === 1 && A.S.stats.contestgold === 1, 'the try is counted and the gold is recorded');
+      errCheck('contest');
+
+      // --- Rowan's Saturday night music ---
+      A.CLK.fixed = new Date(2027, 0, 2, 20, 0).getTime(); await run(0.3); await untilIdle(80); await run(0.3);
+      A.refreshNpcs(true);
+      const rowan = G.npcs.find(n => n.id === 'rowan');
+      ok(A.rowanHere() && rowan, 'Rowan plays in the plaza on Saturday night');
+      p.x = rowan.x; p.y = rowan.y + 80; p.dir = 1; await step();
+      A.uiRun(() => A.talkTo(rowan));
+      for (let i = 0; i < 12 && !(top() && top().kind === 'list'); i++) { await press('Space'); await run(0.15); }
+      ok(top() && top().kind === 'list' && top().rows.length === A.REC_IDS.length + 1, 'Rowan shows his songs');
+      await press('Space'); await run(0.2); await untilIdle(20);
+      ok(G.concert && A.RECORDS[G.concert.song], 'he starts playing');
+      ok(A.musicFor() === G.concert.song, 'the plaza music becomes his song');
+      const song = G.concert.song; G.concert.t = G.concert.dur; await run(0.3); await untilIdle(40);
+      ok(A.S.records.includes(song) && A.countItem('recordplayer') >= 1, 'after the song he gives you the record and a record player');
+      // play it at home
+      A.S.houseLv = 3; A.S.home.items = [{ id: 'recordplayer', x: 2, y: 3 }]; A.setRoom('home'); G.npcs = []; await run(0.3);
+      p.x = 2.5 * TS; p.y = 4.4 * TS; p.dir = 1; await step();
+      await press('Space'); ok(await pickOpt(/Play a record/), 'the record player has "Play a record"');
+      await run(0.2);
+      ok(top() && top().kind === 'list', 'it lists your records');
+      await press('KeyS'); await run(0.1); await press('Space'); await run(0.2); await untilIdle(20);
+      ok(A.S.homeSong === song && A.musicFor() === song, 'the record plays at home');
+      A.S.home.items = []; ok(A.musicFor() !== song, 'no record player, no record');
+      A.setRoom('out'); await run(0.2);
+      errCheck('music');
+
+      // --- reactions ---
+      ok(A.knownReacts().join() === 'wave,happy,laugh', 'you start with three reactions');
+      const nb = A.RES().find(v => A.REACT_TEACH[v.id] && !A.knownReacts().includes(A.REACT_TEACH[v.id]));
+      A.CLK.fixed = new Date(2027, 0, 2, 12, 0).getTime(); await run(0.3); await untilIdle(80);
+      A.refreshNpcs(true);
+      let npc = G.npcs.find(n => n.v && n.v.id === nb.id);
+      if (!npc) { npc = { id: nb.id, v: nb, name: nb.name, c: Object.assign({ kind: 'animal' }, nb), x: p.x, y: p.y, dir: 0, walk: -1, t: 0, emote: null, emT: 0, still: true }; G.npcs.push(npc); }
+      npc.x = p.x; npc.y = p.y - 70; npc.still = true; p.dir = 1;
+      A.S.vill[nb.id].fr = 10; A.S.vill[nb.id].met = true;
+      A.uiRun(() => A.talkTo(npc)); await run(0.2);
+      ok(await pickOpt(/chat/), 'chat with ' + nb.name);
+      for (let i = 0; i < 10 && !(top() && top().opts); i++) { await press('Space'); await run(0.15); }
+      await leave();
+      const learned = A.REACT_TEACH[nb.id];
+      ok(A.knownReacts().includes(learned), nb.name + ' teaches you "' + learned + '"');
+      const fr0 = A.S.vill[nb.id].fr;
+      await press('KeyV'); await run(0.2);
+      ok(top() && top().kind === 'react', 'V opens the reactions wheel');
+      await press('Space'); await run(0.8);
+      ok(p.react && p.emote, 'choosing a reaction plays it (' + (p.react && p.react.k) + ')');
+      ok(npc.emote, nb.name + ' reacts back');
+      ok(A.S.vill[nb.id].fr === fr0 + 1, 'reacting together is worth a little friendship');
+      await run(2.5); ok(!p.react && !p.emote, 'the reaction finishes');
+      A.doReact('wave'); A.setRoom('home'); await run(0.2); ok(!p.emote, 'going indoors mid-reaction clears the bubble'); A.setRoom('out'); await run(0.2);
+      p.x = npc.x; p.y = npc.y + 70; p.dir = 1; await step();
+      await press('KeyV'); await run(0.1); await press('Escape'); await run(0.1);
+      ok(!G.ui.length && !G.busy, 'B closes the wheel');
+      errCheck('reactions');
+      A.S.top = top0; A.CLK.fixed = clk0; await run(0.3); await untilIdle(80);
     }
 
     // --- cooking ---

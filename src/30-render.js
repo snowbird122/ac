@@ -623,6 +623,7 @@ function bubble(x, y, kind, t) {
   const b = Math.sin(t * 5) * 3;
   ctx.fillStyle = OUT; circ(x, y + b, 25); ctx.fill(); ctx.fillStyle = '#fffaf0'; circ(x, y + b, 22); ctx.fill();
   poly([x - 6, y + b + 18, x + 4, y + b + 20, x - 10, y + b + 32]); ctx.fill();
+  if (reactIcon(kind, x, y + b, t)) return;
   if (kind === '!') text('!', x, y + b + 1, 32, '#ff5a3a', 'center', 900);
   else if (kind === '?') text('?', x, y + b + 1, 30, '#4a7ad0', 'center', 900);
   else if (kind === 'note') text('♪', x, y + b + 1, 30, '#a060e0', 'center', 900);

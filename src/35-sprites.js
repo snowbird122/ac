@@ -52,6 +52,7 @@ function patternFill(pat, c, c2, x, y, w, h) {
   if (!pat || pat === 'plain') return;
   ctx.fillStyle = c2; ctx.strokeStyle = c2;
   if (pat === 'stripes') { for (let yy = y + 4; yy < y + h; yy += 10) ctx.fillRect(x, yy, w, 4); }
+  else if (pat === 'wet') { ctx.fillRect(x, y, 7, h); ctx.fillRect(x + w - 7, y, 7, h); ctx.fillRect(x + w / 2 - 1.5, y, 3, h * 0.6); }
   else if (pat === 'dots') { for (let yy = y + 5; yy < y + h; yy += 10) for (let xx = x + 4 + ((yy / 10) % 2) * 5; xx < x + w; xx += 10) { circ(xx, yy, 2.5); ctx.fill(); } }
   else if (pat === 'flowers') { for (let yy = y + 6; yy < y + h; yy += 14) for (let xx = x + 6 + ((yy / 14) % 2) * 7; xx < x + w; xx += 14) { for (let i = 0; i < 5; i++) { circ(xx + Math.cos(i * 1.26) * 3, yy + Math.sin(i * 1.26) * 3, 2.2); ctx.fill(); } } }
   else if (pat === 'knit') { ctx.lineWidth = 2; for (let xx = x + 4; xx < x + w; xx += 8) { ctx.beginPath(); for (let yy = y; yy < y + h; yy += 6) { ctx.moveTo(xx - 3, yy); ctx.lineTo(xx, yy + 4); ctx.lineTo(xx + 3, yy); } ctx.stroke(); } }
@@ -402,6 +403,8 @@ function iconArt(it) {
   const F = col => { ctx.fillStyle = col; ctx.fill(); ctx.stroke(); };
   if (cat === 'fish') fishPath(it.shape, it.c1, it.c2, 1.25);
   else if (cat === 'bug') bugPath(it.shape, it.c1, it.c2, 1.2);
+  else if (cat === 'sea') seaIcon(it);
+  else if (it.id === 'tmap') tmapIcon();
   else if (cat === 'fossil' || cat === 'fossilU') { if (cat === 'fossilU') { ctx.fillStyle = '#c8b08a'; ell(0, 6, 44, 34); F('#c8b08a'); ctx.fillStyle = '#a89070'; for (let i = 0; i < 6; i++) { circ(hash2(i, 1, 1) * 60 - 30, hash2(i, 2, 1) * 40 - 14, 5); ctx.fill(); } text('?', 0, 6, 40, '#fff', 'center', 900, OUT, 5); } else fossilPath(it.shape, it.c1, 1.2); }
   else if (cat === 'fruit') {
     if (it.id === 'coconut') { circ(0, 6, 38); F(it.c1); ctx.fillStyle = '#5a3a1a'; for (const [x, y] of [[-10, -8], [8, -8], [0, 6]]) { circ(x, y, 5); ctx.fill(); } }

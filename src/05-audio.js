@@ -122,6 +122,7 @@ function footstep(surface, run) {
   else if (surface === 'wood') { noise({ f: 900, v: v * 1.1, dur: 0.05, q: 2 }); tone({ f: 180, v: v * 0.8, dur: 0.05 }); }
   else if (surface === 'snow') noise({ f: 700, v: v * 1.4, dur: 0.12, q: 0.5, ft: 'lowpass' });
   else if (surface === 'floor') noise({ f: 2400, v: v * 0.8, dur: 0.04, q: 2 });
+  else if (surface === 'water') noise({ f: 700, v: v * 1.6, dur: 0.2, q: 0.4, ft: 'lowpass' });
   else if (surface === 'path') noise({ f: 1500, v: v * 0.9, dur: 0.06, q: 0.9 });
   else noise({ f: 2000, v: v * 0.7, dur: 0.06, q: 0.6 });
 }
@@ -220,6 +221,7 @@ function inst(name, m, t, dur, v) {
     case 'bell': tone({ f, t, v: v * 0.9, dur: 1.4 + dur * 0.4, type: 'sine', rev: 0.5, bus: MUS }); tone({ f: f * 2.76, t, v: v * 0.18, dur: 0.6, bus: MUS, rev: 0.4 }); tone({ f: f * 5.4, t, v: v * 0.05, dur: 0.25, bus: MUS }); break;
     case 'bass': tone({ f, t, v, dur: Math.max(0.25, dur), type: 'triangle', lp: 600, bus: MUS }); tone({ f, t, v: v * 0.6, dur: Math.max(0.2, dur * 0.9), type: 'sine', bus: MUS }); break;
     case 'pad': [0, 7].forEach(dt => tone({ f: f, det: dt - 3.5, t, v: v * 0.5, a: 0.4, hold: Math.max(0.05, dur - 0.5), dur: 0.8, type: 'triangle', lp: 1100, rev: 0.6, bus: MUS })); break;
+    case 'guitar': tone({ f, t, v: v * 0.9, dur: 0.5 + dur * 0.5, type: 'triangle', rev: 0.3, bus: MUS, lp: 2600 }); tone({ f: f * 2, t, v: v * 0.3, dur: 0.25, type: 'sawtooth', bus: MUS, lp: 1800 }); tone({ f: f * 3, t, v: v * 0.08, dur: 0.1, bus: MUS }); break;
     case 'arpn': tone({ f, t, v, dur: 0.3, type: 'sine', rev: 0.35, bus: MUS }); break;
   }
 }

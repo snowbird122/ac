@@ -35,6 +35,7 @@ function refreshNpcs(force) {
     }
     if (visitorHere()) { const v = VILL.find(x => x.id === S.visitor.id), [x, y] = nearWalk(PLAZA.x + 3, PLAZA.y - 2, R); out.push(keep[v.id] && !force ? keep[v.id] : mkNpc({ id: v.id, v, visitor: true, name: v.name, c: villChar(v), x: (x + 0.5) * TS, y: (y + 0.7) * TS, still: true, pitch: v.pitch })); }
     if (wrenHere()) { const [x, y] = nearWalk(PLAZA.x - 3, PLAZA.y + 3, R); out.push(keep.wren && !force ? keep.wren : mkNpc({ id: 'wren', staff: 'wren', name: 'Wren', c: staffChar('wren'), x: (x + 0.5) * TS, y: (y + 0.7) * TS, still: true, pitch: STAFF.wren.pitch })); }
+    seasideNpcs(out, keep, force, R);
     if (festivalActive()) { out.push(keep.hazel && !force ? keep.hazel : mkNpc({ id: 'hazel', staff: 'hazel', name: 'Hazel', c: staffChar('hazel'), x: (PLAZA.x + 2.5) * TS, y: (PLAZA.y + 3.7) * TS, still: true, pitch: STAFF.hazel.pitch })); }
   } else {
     const rd = G.rd;
@@ -51,7 +52,7 @@ function npcSolid(n, x, y) {
 }
 function updateNpcs(dt) {
   G.npcT -= dt;
-  if (G.npcT <= 0 && G.room === 'out') { G.npcT = 15; const want = RES().filter(v => villWhere(v) === 'out').length + (visitorHere() ? 1 : 0) + (wrenHere() ? 1 : 0) + (festivalActive() ? 1 : 0); if (want !== G.npcs.length) refreshNpcs(false); }
+  if (G.npcT <= 0 && G.room === 'out') { G.npcT = 15; const want = RES().filter(v => villWhere(v) === 'out').length + (visitorHere() ? 1 : 0) + (wrenHere() ? 1 : 0) + (festivalActive() ? 1 : 0) + seasideWant(); if (want !== G.npcs.length) refreshNpcs(false); }
   const p = G.p;
   for (const n of G.npcs) {
     n.t += dt;
@@ -189,6 +190,7 @@ function netCatch() {
 // a fish or bug went into pockets (or not)
 function gotCritter(id) {
   const it = IT[id];
+  if (G.contest && !G.contest.over && it.cat === G.contest.k) contestScore(id);
   if (!canFit(id)) { sfx('error'); run(async () => { await banner(id, 'Your pockets are full!', 'You let the ' + it.name + ' go free.'); }); return; }
   addItem(id, 1);
   const cat = it.cat, first = !S.caught[id];

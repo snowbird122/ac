@@ -123,6 +123,7 @@ async function continueGame() {
   newDayIfNeeded();
   fadeIn();
   setRoom(S.room || 'out', pos.x, pos.y, pos.dir || 0);
+  if (pos.swim && G.room === 'out' && seaTile(Math.floor(pos.x / TS), Math.floor(pos.y / TS))) G.p.swim = true;
   if (S.morningCard) { S.morningCard = false; await morningCard(); }
   else await welcomeBack();
 }

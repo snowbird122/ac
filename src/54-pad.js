@@ -132,9 +132,9 @@ function padMap() {
 // ---- critter log ----
 function availNow(it) { return inRange(it.mon, TM.dmonth) && hourOk(it.hrs, TM.hour); }
 async function padLog() {
-  let tab = 0; const cats = ['fish', 'bug', 'fossil'];
+  let tab = 0; const cats = ['fish', 'bug', 'sea', 'fossil'];
   for (;;) {
-    const cat = cats[tab], list = cat === 'fish' ? FISH : cat === 'bug' ? BUGS : FOSSILS;
+    const cat = cats[tab], list = cat === 'fish' ? FISH : cat === 'bug' ? BUGS : cat === 'sea' ? SEA : FOSSILS;
     const rows = list.map(it => {
       const got = cat === 'fossil' ? (S.mus.fossil.includes(it.id) || countItem(it.id) > 0) : !!S.caught[it.id];
       const don = S.mus[cat].includes(it.id), now = cat !== 'fossil' && availNow(it);
@@ -144,8 +144,8 @@ async function padLog() {
       return { label: cap(it.name), sub: cat === 'fossil' ? 'Found' : (LOCN[it.loc] || '') + '  ·  caught ' + S.caught[it.id] + '×', icon: it.id, check: don, tag: now ? 'NOW' : null, tagCol: '#4cb84c', detail: det };
     });
     const n = rows.filter(r => r.label !== '???').length;
-    const r = await openList(['Fish', 'Bugs', 'Fossils'][tab] + '  ' + n + '/' + list.length, rows, { tabs: ['Fish', 'Bugs', 'Fossils'], tab, view: true, col: '#5a9ae0' });
-    if (r && r.tab) { tab = (tab + r.tab + 3) % 3; continue; }
+    const r = await openList(['Fish', 'Bugs', 'Sea creatures', 'Fossils'][tab] + '  ' + n + '/' + list.length, rows, { tabs: ['Fish', 'Bugs', 'Sea', 'Fossils'], tab, view: true, col: '#5a9ae0' });
+    if (r && r.tab) { tab = (tab + r.tab + 4) % 4; continue; }
     return;
   }
 }

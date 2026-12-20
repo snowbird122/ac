@@ -1,7 +1,7 @@
 // ===== UI: modal stack, dialogue, choices, item grids, lists, cards, HUD, toasts =====
 const PANEL = '#fff6e2', PANEL2 = '#f4e6c8', INK = '#4a3626', INK2 = '#8a6a4a', EDGE = '#8a6440', ACC = '#ffb43a', GOOD = '#4cb84c', BAD = '#e0483c';
 const GLY = { A: '#4cb84c', B: '#e0483c', X: '#3a78e0', Y: '#e8b818' };
-const KEYN = { A: 'Space', B: 'Esc', X: 'F', Y: 'I', LB: 'Q', RB: 'R', LT: 'M', RT: 'J' };
+const KEYN = { A: 'Space', B: 'Esc', X: 'F', Y: 'I', LB: 'Q', RB: 'R', LT: 'M', RT: 'J', RS: 'V' };
 
 // ---- modal stack ----
 function pushUI(el) { el.t = 0; G.ui.push(el); return el; }
@@ -206,7 +206,7 @@ function drawSlot(s, x, y, sz, t, on, dis, i) {
     if (IT[s.id].cat === 'tool') { const u = (s.uses == null ? IT[s.id].dur : s.uses) / IT[s.id].dur; rr(x + 14, y + sz - 16 - b, sz - 28, 9, 4); ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.fill(); rr(x + 14, y + sz - 16 - b, (sz - 28) * u, 9, 4); ctx.fillStyle = u > 0.3 ? '#5cc85c' : '#ff7a4a'; ctx.fill(); }
     if (i != null && S.eq === i) { circ(x + 18, y + 18 - b, 14); ctx.fillStyle = GOOD; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = OUT; ctx.stroke(); line(x + 11, y + 18 - b, x + 16, y + 24 - b, '#fff', 4); line(x + 16, y + 24 - b, x + 26, y + 12 - b, '#fff', 4); }
     const it = IT[s.id];
-    if ((it.cat === 'fish' || it.cat === 'bug' || it.cat === 'fossil') && !S.mus[it.cat].includes(s.id)) { ctx.fillStyle = '#6ab0ff'; starPath(x + sz - 18, y + 18 - b, 11, 5); ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = OUT; ctx.stroke(); }
+    if (MUSCAT[it.cat] && !S.mus[it.cat].includes(s.id)) { ctx.fillStyle = '#6ab0ff'; starPath(x + sz - 18, y + 18 - b, 11, 5); ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = OUT; ctx.stroke(); }
   }
   ctx.restore();
 }
@@ -423,6 +423,7 @@ function drawHUD(t) {
   // action hints
   const list = [];
   if (G.p.sit) list.push(['B', G.p.sit.lie ? 'Get up' : 'Stand up']);
+  else if (G.p.dive) list.push(['A', 'Diving...']);
   else { const tg = G.trans ? null : aTarget(); if (tg) list.push(['A', tg.label]); const xl = xLabel(); if (xl) list.push(['X', xl]); }
   list.push(['Y', 'Pockets'], ['LT', 'Cove Pad']);
   hints(list, W - 40, H - 54, 'right');
