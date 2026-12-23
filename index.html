@@ -4974,6 +4974,7 @@ async function juniperTalk(n) {
     else if (S.houseLv < 3) opts.push(['I want a bigger house!', 'grow']);
     if (!S.pet) opts.push(['I\'d like to adopt a pet!', 'pet']);
     if (S.news12 && !hasPathKit()) opts.push(['Could I have a path kit?', 'kit']);
+    if (S.news13 && !hasWetsuit()) opts.push(['Could I have a wetsuit?', 'wetsuit']);
     opts.push(['Today\'s Cove Tasks', 'tasks'], ['Paint my roof', 'roof'], ['Any tips?', 'tip'], ['That\'s all!', 'bye']);
     const k = await choose(n, 'What can I do for you?', opts.map(o => o[0]), { cancel: opts.length - 1 });
     const a = opts[k][1];
@@ -4984,6 +4985,7 @@ async function juniperTalk(n) {
     if (a === 'roof') await paintRoof(n);
     if (a === 'tip') await say(n, pick(TIPS));
     if (a === 'pet') await adoptPet(n);
+    if (a === 'wetsuit') { await say(n, fillT('Oh dear, lost your wetsuit, {p}? Not to worry, I keep a spare for just this sort of thing!')); giveItem('wetsuitblue', 1); await itemCard('wetsuitblue', 'Juniper gave you a wetsuit!', 'Wear it from your Pockets, then face the sea and press A to swim.'); }
     if (a === 'kit') { giveItem('pathkit', 1); await itemCard('pathkit', 'Juniper gave you a path kit!', 'Hold it, face open grass and press X.'); }
   }
 }
@@ -6873,6 +6875,10 @@ for (const [id, name, sh, price, c, c2] of [['derbycup', 'fishing derby cup', 't
 STAFF.rocco = { name: 'Rocco', sp: 'fox', fur: '#a0a6b0', fur2: '#f4f4f4', shirt: '#2a8a5a', shirt2: '#ffd040', pitch: 470 };
 STAFF.rowan = { name: 'Rowan', sp: 'dog', fur: '#e8d4b0', fur2: '#8a6a4a', shirt: '#5a4a8a', shirt2: '#ffd040', pitch: 320 };
 
+function hasWetsuit() {
+  const ws = id => id && IT[id] && IT[id].sh === 'wetsuit';
+  return wearingWetsuit() || S.wardrobe.some(ws) || S.inv.some(x => x && ws(x.id)) || S.storage.some(x => x && ws(x.id)) || S.mail.some(m => m.att && ws(m.att.id));
+}
 function wearingWetsuit() { const t = IT[S.top]; return !!(t && t.sh === 'wetsuit'); }
 function seaTile(x, y) { return x >= 0 && y >= 0 && x < MW && y < MH && ter(x, y) === T_SEA && y >= shoreY(x); }
 
@@ -7583,7 +7589,7 @@ window.__game = {
   morningCard, padSettings, creator, nameKeyboard, moveIsland, moveShowCode, ANY, COOK_DISHES, adoptPet, petPet, petInFront, updatePet, hideInvite, hideStart, hideFound, pushSnow, snowDaily, snowGrade, snowmanTalk, layPath, pathLabel, applyPaths, PATH_STYLES, extrasNews, hasPathKit, giftLevel, eatSlot, frontTile, uiRun: run, hideApply, walkable, villWhere, invSize, moveSend, moveGet, moveCodeClean, titleItems, TITLE, eventNow, wrenHere, festivalActive, stat, REC, FISH, BUGS, FOSSILS, TODO, roomDef,
   sitOn, standUp, turnItem, turnOutdoor, drawFurnR, fwh, itemWH, furnUse, furnTurns, roomFurn, outdoorFurn, placeMode, placeOk, furnAt, aTarget, afterDecor, playerZ, FURN,
   RES, NEWCOMERS, lotState, clearLots, visitorHere, startVisitor, newcomerDay, refreshNpcs, buildingSprite,
-  shopRows, SEA, MUSCAT, swimIn, swimOut, startDive, seaTile, wearingWetsuit, shoreY, updateSea, readTreasureMap, ensureTreasure, treasureDig, digFront, gotCritter, readBottle, CONTEST, contestEnd, roccoHere, rowanHere, RECORDS, REC_IDS, seasideMusic, musicFor, recordMenu, doReact, knownReacts, REACTS, REACT_TEACH, reactWheel, padLog, exhibitInfo, donate, seasideNews, playerTile, PLAZA, mapCanvas, iconArt, reactIcon, seaIcon,
+  shopRows, hasWetsuit, SEA, MUSCAT, swimIn, swimOut, startDive, seaTile, wearingWetsuit, shoreY, updateSea, readTreasureMap, ensureTreasure, treasureDig, digFront, gotCritter, readBottle, CONTEST, contestEnd, roccoHere, rowanHere, RECORDS, REC_IDS, seasideMusic, musicFor, recordMenu, doReact, knownReacts, REACTS, REACT_TEACH, reactWheel, padLog, exhibitInfo, donate, seasideNews, playerTile, PLAZA, mapCanvas, iconArt, reactIcon, seaIcon,
 };
 
 if (!window.__noBoot) {

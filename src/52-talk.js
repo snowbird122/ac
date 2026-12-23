@@ -249,6 +249,7 @@ async function juniperTalk(n) {
     else if (S.houseLv < 3) opts.push(['I want a bigger house!', 'grow']);
     if (!S.pet) opts.push(['I\'d like to adopt a pet!', 'pet']);
     if (S.news12 && !hasPathKit()) opts.push(['Could I have a path kit?', 'kit']);
+    if (S.news13 && !hasWetsuit()) opts.push(['Could I have a wetsuit?', 'wetsuit']);
     opts.push(['Today\'s Cove Tasks', 'tasks'], ['Paint my roof', 'roof'], ['Any tips?', 'tip'], ['That\'s all!', 'bye']);
     const k = await choose(n, 'What can I do for you?', opts.map(o => o[0]), { cancel: opts.length - 1 });
     const a = opts[k][1];
@@ -259,6 +260,7 @@ async function juniperTalk(n) {
     if (a === 'roof') await paintRoof(n);
     if (a === 'tip') await say(n, pick(TIPS));
     if (a === 'pet') await adoptPet(n);
+    if (a === 'wetsuit') { await say(n, fillT('Oh dear, lost your wetsuit, {p}? Not to worry, I keep a spare for just this sort of thing!')); giveItem('wetsuitblue', 1); await itemCard('wetsuitblue', 'Juniper gave you a wetsuit!', 'Wear it from your Pockets, then face the sea and press A to swim.'); }
     if (a === 'kit') { giveItem('pathkit', 1); await itemCard('pathkit', 'Juniper gave you a path kit!', 'Hold it, face open grass and press X.'); }
   }
 }

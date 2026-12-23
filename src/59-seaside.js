@@ -47,6 +47,10 @@ for (const [id, name, sh, price, c, c2] of [['derbycup', 'fishing derby cup', 't
 STAFF.rocco = { name: 'Rocco', sp: 'fox', fur: '#a0a6b0', fur2: '#f4f4f4', shirt: '#2a8a5a', shirt2: '#ffd040', pitch: 470 };
 STAFF.rowan = { name: 'Rowan', sp: 'dog', fur: '#e8d4b0', fur2: '#8a6a4a', shirt: '#5a4a8a', shirt2: '#ffd040', pitch: 320 };
 
+function hasWetsuit() {
+  const ws = id => id && IT[id] && IT[id].sh === 'wetsuit';
+  return wearingWetsuit() || S.wardrobe.some(ws) || S.inv.some(x => x && ws(x.id)) || S.storage.some(x => x && ws(x.id)) || S.mail.some(m => m.att && ws(m.att.id));
+}
 function wearingWetsuit() { const t = IT[S.top]; return !!(t && t.sh === 'wetsuit'); }
 function seaTile(x, y) { return x >= 0 && y >= 0 && x < MW && y < MH && ter(x, y) === T_SEA && y >= shoreY(x); }
 

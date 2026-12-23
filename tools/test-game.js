@@ -654,6 +654,25 @@ const tileC = (x, y) => [(x + 0.5) * A.TS || (x + 0.5) * 72, (y + 0.5) * 72];
       ok(A.S.news13 === 1 && /wetsuit/.test(A.S.mail[0].text) && A.S.mail[0].att && A.S.mail[0].att.id === 'wetsuitblue', 'Juniper mails a wetsuit with the seaside news');
       ok(Array.isArray(A.S.mus.sea), 'the museum has room for sea creatures');
       ok(A.shopRows(1).filter(r => /^wetsuit/.test(r.id)).length === 4, 'Bramble sells four wetsuits');
+      {
+        const wd0 = A.S.wardrobe.slice(), top1 = A.S.top, mail0 = A.S.mail.slice(), inv0 = A.S.inv.map(x => x && Object.assign({}, x)), st0 = A.S.storage.slice();
+        A.S.wardrobe = A.S.wardrobe.filter(id => !/^wetsuit/.test(id)); A.S.top = 'tee'; A.S.mail = A.S.mail.filter(m => !(m.att && /^wetsuit/.test(m.att.id)));
+        A.S.inv = A.S.inv.map(x => x && /^wetsuit/.test(x.id) ? null : x); A.S.storage = A.S.storage.filter(x => !/^wetsuit/.test(x.id));
+        ok(!A.hasWetsuit(), 'with the wetsuit sold you have none');
+        A.setRoom('hall'); await run(0.3); A.refreshNpcs(true);
+        const jun = G.npcs.find(n => n.staff === 'juniper' || n.id === 'juniper');
+        ok(jun, 'Juniper is in Cove Hall');
+        A.uiRun(() => A.talkTo(jun)); await run(0.2);
+        ok(await pickOpt(/Could I have a wetsuit/), 'Juniper offers a spare wetsuit');
+        for (let i = 0; i < 10 && A.countItem('wetsuitblue') === 0; i++) { await press('Space'); await run(0.2); }
+        await leave();
+        ok(A.countItem('wetsuitblue') === 1 && A.hasWetsuit(), 'Juniper gives you a new wetsuit');
+        A.uiRun(() => A.talkTo(jun)); await run(0.2);
+        { let o = null; for (let i = 0; i < 20 && !o; i++) { const tp = top(); if (tp && tp.kind === 'say' && tp.opts && tp.last && tp.last()) o = tp.opts; else { await press('Space'); await run(0.1); } }
+          ok(o && !o.some(x => /wetsuit/.test(x)), 'she only offers one when you have none (' + (o && o.join(' / ')) + ')'); }
+        await leave();
+        A.S.wardrobe = wd0; A.S.top = top1; A.S.mail = mail0; A.S.inv = inv0; A.S.storage = st0; A.setRoom('out'); await run(0.3);
+      }
 
       // --- swimming ---
       let bx = -1;

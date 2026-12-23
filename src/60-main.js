@@ -169,7 +169,7 @@ window.__game = {
   morningCard, padSettings, creator, nameKeyboard, moveIsland, moveShowCode, ANY, COOK_DISHES, adoptPet, petPet, petInFront, updatePet, hideInvite, hideStart, hideFound, pushSnow, snowDaily, snowGrade, snowmanTalk, layPath, pathLabel, applyPaths, PATH_STYLES, extrasNews, hasPathKit, giftLevel, eatSlot, frontTile, uiRun: run, hideApply, walkable, villWhere, invSize, moveSend, moveGet, moveCodeClean, titleItems, TITLE, eventNow, wrenHere, festivalActive, stat, REC, FISH, BUGS, FOSSILS, TODO, roomDef,
   sitOn, standUp, turnItem, turnOutdoor, drawFurnR, fwh, itemWH, furnUse, furnTurns, roomFurn, outdoorFurn, placeMode, placeOk, furnAt, aTarget, afterDecor, playerZ, FURN,
   RES, NEWCOMERS, lotState, clearLots, visitorHere, startVisitor, newcomerDay, refreshNpcs, buildingSprite,
-  shopRows, SEA, MUSCAT, swimIn, swimOut, startDive, seaTile, wearingWetsuit, shoreY, updateSea, readTreasureMap, ensureTreasure, treasureDig, digFront, gotCritter, readBottle, CONTEST, contestEnd, roccoHere, rowanHere, RECORDS, REC_IDS, seasideMusic, musicFor, recordMenu, doReact, knownReacts, REACTS, REACT_TEACH, reactWheel, padLog, exhibitInfo, donate, seasideNews, playerTile, PLAZA, mapCanvas, iconArt, reactIcon, seaIcon,
+  shopRows, hasWetsuit, SEA, MUSCAT, swimIn, swimOut, startDive, seaTile, wearingWetsuit, shoreY, updateSea, readTreasureMap, ensureTreasure, treasureDig, digFront, gotCritter, readBottle, CONTEST, contestEnd, roccoHere, rowanHere, RECORDS, REC_IDS, seasideMusic, musicFor, recordMenu, doReact, knownReacts, REACTS, REACT_TEACH, reactWheel, padLog, exhibitInfo, donate, seasideNews, playerTile, PLAZA, mapCanvas, iconArt, reactIcon, seaIcon,
 };
 
 if (!window.__noBoot) {
