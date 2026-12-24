@@ -451,6 +451,7 @@ function drawRowanExtra(n, t) {
 
 // staff on the plaza
 function seasideNpcs(out, keep, force, R) {
+  xmasNpcs(out, keep, force, R);
   if (roccoHere()) { const [x, y] = nearWalk(PLAZA.x + 4, PLAZA.y - 1, R); out.push(keep.rocco && !force ? keep.rocco : mkNpc({ id: 'rocco', staff: 'rocco', name: 'Rocco', c: Object.assign(staffChar('rocco'), { hat: IT.cap }), x: (x + 0.5) * TS, y: (y + 0.7) * TS, still: true, pitch: STAFF.rocco.pitch })); }
   if (rowanHere()) { const [x, y] = nearWalk(PLAZA.x + 3, PLAZA.y + 3, R); out.push(keep.rowan && !force ? keep.rowan : mkNpc({ id: 'rowan', staff: 'rowan', name: 'Rowan', c: Object.assign(staffChar('rowan'), { hat: IT.beanie }), x: (x + 0.5) * TS, y: (y + 0.7) * TS, still: true, pitch: STAFF.rowan.pitch, extra: drawRowanExtra })); }
 }
@@ -585,6 +586,6 @@ function petWaitAshore(pt, dt) {
 }
 function updateSeaside(dt) {
   if (!S) return;
-  updateSwim(dt); updateSea(dt); updateContest(dt); updateConcert(dt); updateReact(dt);
+  updateSwim(dt); updateSea(dt); updateContest(dt); updateConcert(dt); updateReact(dt); xmasUpdate(dt);
 }
 function drawSeasideHud() { drawContestHud(); }

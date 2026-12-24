@@ -318,7 +318,8 @@ function drawWin(x, y, w, h, frame) {
 function buildingSprite(b) {
   const lv = b.kind === 'home' ? (S ? S.houseLv : 0) : 0;
   const lot = lotState(b);
-  const key = b.id + lv + (PAL.snow ? 's' : '') + (S && S.roof || '') + (lot || '');
+  const fest = (b.kind === 'home' || b.kind === 'vhouse') && !lot && festiveSeason();
+  const key = b.id + lv + (PAL.snow ? 's' : '') + (S && S.roof || '') + (lot || '') + (fest ? 'x' : '');
   if (BSPR[key]) return BSPR[key];
   if (lot) return (BSPR[key] = lotSprite(b, lot));
   const pad = 60, top = 190, W2 = b.w * TS + pad * 2, H2 = b.h * TS + top + 20;
@@ -340,6 +341,17 @@ function buildingSprite(b) {
     roofShape(wx - 22, ry, ww + 44, rh, col.roof, snow, true);
     if (lv >= 2 || b.kind === 'vhouse') { ctx.fillStyle = OUT; rr(ww - 30 + wx, ry - 30, 34, 52, 4); ctx.fill(); ctx.fillStyle = '#b06a4a'; rr(ww - 27 + wx, ry - 27, 28, 46, 3); ctx.fill(); if (snow) { ctx.fillStyle = '#fff'; rr(ww - 30 + wx, ry - 34, 34, 10, 5); ctx.fill(); } }
     if (lv >= 3) { drawWin(fw / 2 - 26, ry + 30, 52, 40, col.trim); win.push([fw / 2 - 26, ry + 30, 52, 40]); }
+    if (lv >= 4) for (const dx of [wx + 4, wx + ww - 44]) { drawWin(dx, ry + rh - 96, 40, 34, col.trim); win.push([dx, ry + rh - 96, 40, 34]); }
+    if (lv >= 5) {
+      ctx.fillStyle = OUT; ctx.fillRect(fw / 2 - 4, ry - 58, 8, 64); ctx.fillStyle = '#d0a030'; ctx.fillRect(fw / 2 - 2, ry - 56, 4, 60);
+      ctx.fillStyle = OUT; poly(starPts(fw / 2, ry - 66, 22, 10)); ctx.fill(); ctx.fillStyle = '#ffd040'; poly(starPts(fw / 2, ry - 66, 17, 7)); ctx.fill();
+      for (const [x, y, w, h] of wn) if (w) { for (let i = 0; i < 4; i++) { ctx.fillStyle = ['#ff6a8a', '#ffd040', '#ff9ac0', '#ffffff'][i]; circ(x + 6 + i * (w - 12) / 3, y + h + 4, 5); ctx.fill(); } }
+    }
+    if (fest) {
+      const dx = fw / 2, dy = fh - 62; ctx.lineWidth = 14; ctx.strokeStyle = OUT; ctx.beginPath(); ctx.arc(dx, dy, 16, 0, 7); ctx.stroke(); ctx.lineWidth = 9; ctx.strokeStyle = '#2a8a4a'; ctx.stroke();
+      for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28; ctx.fillStyle = ['#e03a3a', '#f0c030', '#3a7ae0'][i % 3]; circ(dx + Math.cos(a) * 16, dy + Math.sin(a) * 16, 3.5); ctx.fill(); }
+      ctx.fillStyle = '#e03a3a'; poly([dx, dy + 14, dx - 10, dy + 8, dx - 10, dy + 20]); ctx.fill(); poly([dx, dy + 14, dx + 10, dy + 8, dx + 10, dy + 20]); ctx.fill();
+    }
     if (b.kind === 'vhouse') { const v = VILL.find(v => v.id === b.vid); ctx.fillStyle = OUT; rr(fw / 2 - 52, ry + 34, 104, 34, 10); ctx.fill(); ctx.fillStyle = '#fff8e8'; rr(fw / 2 - 48, ry + 38, 96, 26, 8); ctx.fill(); text(v.name, fw / 2, ry + 52, 20, '#5a3a20', 'center', 800); }
   } else if (b.kind === 'hall') {
     const wy = fh - 150;

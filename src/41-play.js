@@ -9,7 +9,7 @@ const ROOMS = {
   museum: { id: 'museum', w: 15, h: 9, wall: 'wbrick', floor: 'fparquet', song: 'museum', staff: 'pemberton', sx: 7, sy: 1, name: 'Museum',
     fix: [{ k: 'counter', x: 6, y: 2, w: 3, h: 1 }, { k: 'zone', x: 6, y: 0, w: 3, h: 2 }, { k: 'aquarium', x: 0, y: 3, w: 4, h: 5 }, { k: 'terrarium', x: 11, y: 3, w: 4, h: 5 }, { k: 'fossils', x: 5, y: 4, w: 5, h: 3 }, { k: 'plant', x: 0, y: 0, w: 1, h: 1 }, { k: 'plant', x: 14, y: 0, w: 1, h: 1 }] },
 };
-const HOME_SIZES = [[6, 5], [8, 6], [10, 7], [12, 8]];
+const HOME_SIZES = [[6, 5], [8, 6], [10, 7], [12, 8], [14, 9], [16, 10]];
 const VROOM = {};
 function vRoom(v) {
   if (VROOM[v.id]) return VROOM[v.id];
@@ -320,6 +320,7 @@ function shakeTree(o) {
   if (o.st < 4) return;
   stat('shake'); o.shook = (o.shook || 0) + 1;
   if (o.fruit > 0 && fruitOf(o)) { const n = o.fruit; o.fruit = 0; o.fday = 0; for (let i = 0; i < n; i++) popItem(o.x, o.y, fruitOf(o)); sfx('boing'); markDirty(o.x, o.y); return; }
+  if (xmasShake(o)) return;
   if (o.drop) {
     const d = o.drop; o.drop = null;
     if (d === 'nest') { startWasps(o); return; }

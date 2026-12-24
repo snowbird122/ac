@@ -180,7 +180,7 @@ async function padTodo() {
   const rows = [];
   for (const t of S.tasks || []) rows.push({ label: t.text, sub: t.done ? 'Cove Task done! +300' : 'Cove Task  ·  ' + Math.min(t.n, (S.stats[t.stat] || 0) - t.base) + ' / ' + t.n, check: t.done, tag: 'TODAY', tagCol: '#4cb84c', detail: ['Daily Cove Tasks reset every morning. Each one is worth 300 acorns.'] });
   for (const t of TODO) rows.push({ label: t.text, sub: S.todo[t.id] ? 'Done!' : 'Getting started', check: !!S.todo[t.id], detail: [S.todo[t.id] ? 'Nicely done!' : 'A good first goal on Acorn Cove.'] });
-  const loanRow = S.loan > 0 ? { label: 'Home loan: ' + fmt(S.loan) + ' acorns', sub: 'Pay Juniper at Cove Hall any time. No interest!', detail: ['Pay it off and Juniper can make your house bigger.'] } : { label: S.houseLv >= 3 ? 'Your house is the biggest it can be!' : 'Loan paid off!', sub: S.houseLv >= 3 ? 'Wow!' : 'Ask Juniper for a bigger house.', check: true, detail: ['Great work!'] };
+  const loanRow = S.loan > 0 ? { label: 'Home loan: ' + fmt(S.loan) + ' acorns', sub: 'Pay Juniper at Cove Hall any time. No interest!', detail: ['Pay it off and Juniper can make your house bigger.'] } : { label: S.houseLv >= UPGRADE_LOANS.length ? 'Your house is the biggest it can be!' : 'Loan paid off!', sub: S.houseLv >= UPGRADE_LOANS.length ? 'Wow!' : 'Ask Juniper for a bigger house.', check: true, detail: ['Great work!'] };
   rows.push(loanRow);
   await openList('To-Do', rows, { view: true, col: '#4cb84c' });
 }

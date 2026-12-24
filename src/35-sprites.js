@@ -405,6 +405,7 @@ function iconArt(it) {
   else if (cat === 'bug') bugPath(it.shape, it.c1, it.c2, 1.2);
   else if (cat === 'sea') seaIcon(it);
   else if (it.id === 'tmap') tmapIcon();
+  else if (it.orn) ornIcon(it);
   else if (cat === 'fossil' || cat === 'fossilU') { if (cat === 'fossilU') { ctx.fillStyle = '#c8b08a'; ell(0, 6, 44, 34); F('#c8b08a'); ctx.fillStyle = '#a89070'; for (let i = 0; i < 6; i++) { circ(hash2(i, 1, 1) * 60 - 30, hash2(i, 2, 1) * 40 - 14, 5); ctx.fill(); } text('?', 0, 6, 40, '#fff', 'center', 900, OUT, 5); } else fossilPath(it.shape, it.c1, 1.2); }
   else if (cat === 'fruit') {
     if (it.id === 'coconut') { circ(0, 6, 38); F(it.c1); ctx.fillStyle = '#5a3a1a'; for (const [x, y] of [[-10, -8], [8, -8], [0, 6]]) { circ(x, y, 5); ctx.fill(); } }
@@ -574,7 +575,7 @@ function drawFurn(f, x, y, t, icon) {
     case 'shipbottle': { ctx.fillStyle = OUT; rr(x + 4, yb - 30, fw - 8, 26, 6); ctx.fill(); ctx.fillStyle = '#8a5a30'; rr(x + 8, yb - 26, fw - 16, 18, 4); ctx.fill(); ctx.fillStyle = 'rgba(180,230,240,0.55)'; ell(cx, yb - 52, fw / 2 - 6, 24); ctx.fill(); ctx.strokeStyle = OUT; ctx.lineWidth = 3; ctx.stroke(); ctx.fillStyle = '#7a4a2a'; poly([cx - 20, yb - 44, cx + 20, yb - 44, cx + 14, yb - 36, cx - 14, yb - 36]); ctx.fill(); ctx.fillStyle = '#fff'; poly([cx - 2, yb - 46, cx - 2, yb - 70, cx - 16, yb - 48]); ctx.fill(); poly([cx + 2, yb - 46, cx + 2, yb - 66, cx + 14, yb - 48]); ctx.fill(); break; }
     case 'crystal': { S3(cx - 22, 44, 22, 10, '#6a4a6a', '#5a3a5a'); for (const [dx, h, w] of [[-12, 56, 12], [10, 64, 13], [0, 80, 15]]) { ctx.fillStyle = OUT; poly([cx + dx - w - 3, yb - 22, cx + dx, yb - 22 - h - 6, cx + dx + w + 3, yb - 22]); ctx.fill(); ctx.fillStyle = c; poly([cx + dx - w, yb - 24, cx + dx, yb - 22 - h, cx + dx + w, yb - 24]); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,0.45)'; poly([cx + dx - w * 0.5, yb - 26, cx + dx, yb - 22 - h + 8, cx + dx - 2, yb - 26]); ctx.fill(); } glowAt(cx, yb - 60, 200, c, t, icon); break; }
     case 'photo': { ctx.fillStyle = OUT; rr(cx - 30, yb - 92, 60, 72, 6); ctx.fill(); ctx.fillStyle = c; rr(cx - 26, yb - 88, 52, 64, 4); ctx.fill(); ctx.fillStyle = '#bfe4f8'; rr(cx - 20, yb - 82, 40, 52, 3); ctx.fill(); ctx.fillStyle = '#ffd0a0'; circ(cx, yb - 60, 12); ctx.fill(); drawHeart(cx + 10, yb - 74, 7, '#ff6a9a'); line(cx - 16, yb - 20, cx - 22, yb - 4, OUT, 4); line(cx + 16, yb - 20, cx + 22, yb - 4, OUT, 4); break; }
-    default: { S3(x + 8, fw - 16, 60, 20, shade(c || '#ccc', 0.15), c || '#ccc'); }
+    default: { if (xmasFurn(f, x, y, cx, yb, fw, fh, t)) break; S3(x + 8, fw - 16, 60, 20, shade(c || '#ccc', 0.15), c || '#ccc'); }
   }
 }
 function flame(x, y, s, t) {

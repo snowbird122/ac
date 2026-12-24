@@ -46,7 +46,7 @@ const DISHES = [
   { name: 'acorn bread', need: [['id', 'acornnut', 3]], txt: '3 acorns' },
 ];
 const FEST_PRIZES = ['harvesttable', 'harvestchair', 'cornucopia', 'harvestlamp', 'haybale', 'harvestrug'];
-const UPGRADE_LOANS = [40000, 98000, 198000];
+const UPGRADE_LOANS = [40000, 98000, 198000, 298000, 498000];
 const ROOF_COLS = [['Brick red', '#d0603a'], ['Ocean blue', '#4a7ad0'], ['Leaf green', '#4a9a4a'], ['Sunny yellow', '#e8b830'], ['Rose pink', '#e8709a'], ['Lavender', '#9a7ad0'], ['Chocolate', '#7a4a2a'], ['Slate gray', '#6a7080']];
 const LOCN = { R: 'River', U: 'Upper river', M: 'River mouth', P: 'Pond', S: 'Sea', F: 'Flying around', FL: 'On flowers', T: 'On tree trunks', SH: 'Shaken out of trees', W: 'Near water', D: 'Underground (listen!)', G: 'On the ground', B: 'On the beach', RK: 'On rocks' };
 
@@ -89,6 +89,7 @@ async function talkTo(n) {
     const r = S.req[v.id];
     const opts = [['Let\'s chat!', 'chat'], ['I have a gift for you', 'gift']];
     if (r && !r.done) opts.push([r.asked ? 'About your request...' : 'Need anything?', 'req']);
+    if (xmasDeliverOk(v)) opts.unshift(['I have a present for you!', 'xmas']);
     if (hideHostToday(v)) opts.push(['Want to play hide-and-seek?', 'hide']);
     opts.push(['See you later!', 'bye']);
     const k = await choose(n, F(pick(['What\'s up, {p}?', 'Anything on your mind, {p}?', 'Yes, {p}? {cp}!'])), opts.map(o => o[0]), { cancel: opts.length - 1 });
@@ -96,6 +97,7 @@ async function talkTo(n) {
     if (act === 'bye') { await say(n, F(pick(L.bye))); return; }
     if (act === 'chat') await villChat(n, v, vs, F, L);
     if (act === 'gift') await villGift(n, v, vs, F);
+    if (act === 'xmas') await xmasDeliver(n, v, vs, F);
     if (act === 'req') await villRequest(n, v, vs, F, r);
     if (act === 'hide') { await hideInvite(n, v, F); if (G.hide) return; }
   }
@@ -237,6 +239,7 @@ async function staffTalk(n) {
   if (n.staff === 'wren') return wrenTalk(n);
   if (n.staff === 'hazel') return hazelTalk(n);
   if (n.staff === 'rocco') return roccoTalk(n);
+  if (n.staff === 'tinsel') return tinselTalk(n);
   if (n.staff === 'rowan') return rowanTalk(n);
 }
 
@@ -246,7 +249,7 @@ async function juniperTalk(n) {
   for (;;) {
     const opts = [];
     if (S.loan > 0) opts.push(['Pay my home loan', 'pay']);
-    else if (S.houseLv < 3) opts.push(['I want a bigger house!', 'grow']);
+    else if (S.houseLv < UPGRADE_LOANS.length) opts.push(['I want a bigger house!', 'grow']);
     if (!S.pet) opts.push(['I\'d like to adopt a pet!', 'pet']);
     if (S.news12 && !hasPathKit()) opts.push(['Could I have a path kit?', 'kit']);
     if (S.news13 && !hasWetsuit()) opts.push(['Could I have a wetsuit?', 'wetsuit']);
@@ -282,7 +285,7 @@ async function payLoan(n) {
 }
 async function growHouse(n) {
   const cost = UPGRADE_LOANS[S.houseLv];
-  const names = ['a cozy new room', 'a big living space', 'the grandest house on the island'];
+  const names = ['a cozy new room', 'a big living space', 'a grand house', 'a roomy manor', 'the grandest house on the island'];
   const k = await choose(n, 'I can expand your house into ' + names[S.houseLv] + '! It\'ll be a ' + fmt(cost) + ' acorn loan, paid back whenever you like. Shall we?', ['Yes, please!', 'Not yet']);
   if (k !== 0) { await say(n, 'Whenever you\'re ready!'); return; }
   S.houseLv++; S.loan = cost; fixInv(); invalidateSprites(); invalidateChunks(); stat('house');

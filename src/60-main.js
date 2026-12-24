@@ -105,6 +105,7 @@ function frame(dt) {
   if (G.pathsFor !== S) applyPaths();
   if (!S.news12 && !G.busy && !G.ui.length) extrasNews();
   else if (!S.news13 && !G.busy && !G.ui.length) seasideNews();
+  else if (S.newsXmas !== xmasYear() && festiveSeason() && !G.busy && !G.ui.length) xmasNews();
   if (G.p.energyT > 0) { G.p.energyT -= dt; if (Math.random() < dt * 3) burst(G.p.x, G.p.y - 30, 'sparkle', 1, '#fff6a0'); }
   else if (G.wasps) updateWasps(dt);
   if (G.p.sparkT > 0) { G.p.sparkT -= dt; if (Math.random() < dt * 14) burst(G.p.x + (G.p.dir === 2 ? -52 : 52), G.p.y - 116, 'sparkle', 2, pick(['#fff6a0', '#ffd040', '#ffffff'])); }
@@ -169,6 +170,7 @@ window.__game = {
   morningCard, padSettings, creator, nameKeyboard, moveIsland, moveShowCode, ANY, COOK_DISHES, adoptPet, petPet, petInFront, updatePet, hideInvite, hideStart, hideFound, pushSnow, snowDaily, snowGrade, snowmanTalk, layPath, pathLabel, applyPaths, PATH_STYLES, extrasNews, hasPathKit, giftLevel, eatSlot, frontTile, uiRun: run, hideApply, walkable, villWhere, invSize, moveSend, moveGet, moveCodeClean, titleItems, TITLE, eventNow, wrenHere, festivalActive, stat, REC, FISH, BUGS, FOSSILS, TODO, roomDef,
   sitOn, standUp, turnItem, turnOutdoor, drawFurnR, fwh, itemWH, furnUse, furnTurns, roomFurn, outdoorFurn, placeMode, placeOk, furnAt, aTarget, afterDecor, playerZ, FURN,
   RES, NEWCOMERS, lotState, clearLots, visitorHere, startVisitor, newcomerDay, refreshNpcs, buildingSprite,
+  invalidateSprites, festiveSeason, starlightEve, xmasState, xmasNews, xmasShake, xmasDeliver, xmasDeliverOk, tinselTalk, wishOf, TOYS, XMAS_RECIPES, xmasUpdate, xmasFurn, growHouse, HOME_SIZES, UPGRADE_LOANS, shakeTree, buildingSprite, drawFurn,
   shopRows, hasWetsuit, SEA, MUSCAT, swimIn, swimOut, startDive, seaTile, wearingWetsuit, shoreY, updateSea, readTreasureMap, ensureTreasure, treasureDig, digFront, gotCritter, readBottle, CONTEST, contestEnd, roccoHere, rowanHere, RECORDS, REC_IDS, seasideMusic, musicFor, recordMenu, doReact, knownReacts, REACTS, REACT_TEACH, reactWheel, padLog, exhibitInfo, donate, seasideNews, playerTile, PLAZA, mapCanvas, iconArt, reactIcon, seaIcon,
 };
 

@@ -19,7 +19,7 @@ function newState(o) {
     festDone: null, daily: {}, native: null, newHybrid: 0, morningCard: false, intro: 0, wardrobe: ['tee', o.top || 'tee'], swollen: false, played: 0, stampSeen: {},
     moved: {}, moveIn: null, visitor: null, nextVisit: null, newNeighbor: null, lotsClear: 1,
     pet: null, paths: {}, pathStyle: 'stone', news12: 0,
-    news13: 0, tmap: null, contest: {}, records: [], homeSong: null, reacts: ['wave', 'happy', 'laugh'], rowanMet: 0, gotPlayer: 0,
+    news13: 0, tmap: null, contest: {}, records: [], homeSong: null, reacts: ['wave', 'happy', 'laugh'], rowanMet: 0, gotPlayer: 0, xmas: null, newsXmas: 0,
   };
   for (const v of VILL) s.vill[v.id] = { fr: 0, met: false, thank: false, photo: false };
   return s;

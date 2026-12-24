@@ -19,6 +19,7 @@ const driver = `
     rain: [2026, 6, 16, 14], spring: [2026, 4, 5, 11], fireworks: [2026, 8, 2, 20, 40], lights: [2026, 12, 18, 18, 30],
     store: [2026, 6, 15, 10], museum: [2026, 6, 15, 10], home: [2026, 6, 15, 10], pad: [2026, 6, 15, 10],
     talk: [2026, 6, 15, 10, 30], visitor: [2026, 6, 15, 10, 30], visitorask: [2026, 6, 15, 10, 30], lot: [2026, 6, 15, 16, 30], newnbrs: [2026, 6, 15, 11], newtalk: [2026, 6, 15, 11], pockets: [2026, 6, 15, 10], log: [2026, 6, 15, 10], intro: [2026, 6, 15, 9],
+    tinsel: [2026, 12, 24, 13], house5: [2026, 12, 24, 13], xmasroom: [2026, 12, 24, 13],
     swim: [2026, 6, 15, 13], tmap: [2026, 6, 15, 13], contest: [2026, 6, 14, 11], rowan: [2026, 6, 13, 20, 30], react: [2026, 6, 15, 11], reactdone: [2026, 6, 15, 11], seatab: [2026, 6, 15, 11],
     pet: [2026, 12, 15, 11], puppy: [2026, 12, 15, 11], snow: [2026, 12, 15, 11], hide: [2026, 12, 15, 11], dishes: [2026, 12, 15, 11]
   }[s] || [2026, 6, 15, 10];
@@ -30,7 +31,7 @@ const driver = `
   if (s === 'creator') { setTimeout(function () { A.creator(); }, 300); return; }
   setTimeout(function () {
     A.startNewGame({ name: 'Mia', skin: 1, hair: 2, hairCol: 3, eyes: 1, top: 'tee', bday: [5, 12] });
-    if (/^(furn|furn2|sit[0-3]|lie[0-3]|swim|tmap|contest|rowan|react|reactdone|seatab)$/.test(s)) { A.S.intro = true; G.ui.length = 0; G.busy = false; scene(); return; }
+    if (/^(furn|furn2|sit[0-3]|lie[0-3]|swim|tmap|contest|tinsel|house5|xmasroom|rowan|react|reactdone|seatab)$/.test(s)) { A.S.intro = true; G.ui.length = 0; G.busy = false; scene(); return; }
     if (s === 'intro') { var n = 0, iv0 = setInterval(function () { key('Space'); if (++n > 9) clearInterval(iv0); }, 220); return; }
     var iv = setInterval(function () {
       if (A.S.intro && !G.busy && !G.ui.length) { clearInterval(iv); scene(); return; }
@@ -89,6 +90,9 @@ const driver = `
       A.S.home.items = I; A.setRoom('home'); place(6.5, 6.7, 1);
       if (seat) setTimeout(function () { try { A.sitOn(seat, 5, 3, false); } catch (e) { console.log('SITERR ' + (e && e.stack)); } console.log('SCENE items=' + A.S.home.items.length + ' room=' + G.room + ' sit=' + JSON.stringify(G.p.sit)); }, 400);
     }
+    if (s === 'tinsel') { A.S.news13 = 1; A.S.newsXmas = 2026; A.refreshNpcs(true); var tn = G.npcs.filter(function (n) { return n.id === 'tinsel'; })[0]; if (tn) place(tn.x / A.TS - 1.2, tn.y / A.TS + 1.4, 3); }
+    if (s === 'house5') { A.S.news13 = 1; A.S.newsXmas = 2026; A.S.houseLv = 5; A.S.loan = 0; A.invalidateSprites(); place(16.5, 37.5, 3); }
+    if (s === 'xmasroom') { A.S.news13 = 1; A.S.newsXmas = 2026; A.S.houseLv = 5; A.S.home.items = [{ id: 'orntree', x: 1, y: 1 }, { id: 'ornwreath', x: 3, y: 0 }, { id: 'stocking', x: 4, y: 0 }, { id: 'sleigh', x: 6, y: 1 }, { id: 'toytrain', x: 9, y: 2 }, { id: 'ornrug', x: 5, y: 4 }, { id: 'tinselphoto', x: 11, y: 0 }]; A.setRoom('home'); G.npcs = []; place(7.5, 6.5, 0); }
     if (s === 'swim') {
       A.S.top = 'wetsuitblue'; var bx = 0;
       for (var x = 30; x < 70 && !bx; x++) { var sy0 = A.shoreY(x); if (A.walkable(x, sy0 - 1) && A.seaTile(x, sy0 + 1) && A.seaTile(x, sy0 + 3)) bx = x; }

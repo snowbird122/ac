@@ -837,6 +837,107 @@ const tileC = (x, y) => [(x + 0.5) * A.TS || (x + 0.5) * 72, (y + 0.5) * 72];
       A.S.top = top0; A.CLK.fixed = clk0; await run(0.3); await untilIdle(80);
     }
 
+    // --- Starlight Eve, festive season and bigger houses ---
+    {
+      const leave = async () => { for (let i = 0; i < 14 && (G.busy || G.ui.length); i++) { await press('Escape'); await run(0.1); } };
+      const clk0 = A.CLK.fixed;
+      { let freed = 0; for (let i = 0; i < A.S.inv.length && freed < 10; i++) { const s0 = A.S.inv[i]; if (s0 && A.IT[s0.id].cat !== 'tool') { A.S.inv[i] = null; freed++; } } }
+      A.setRoom('out'); await run(0.2);
+      // art for everything new
+      const bad = [];
+      for (const id of ['ornred', 'ornblue', 'orngold', 'ornwreath', 'orntree', 'ornrug', 'stocking', 'sleigh', 'toytrain', 'tinselphoto']) { try { A.drawIcon(id, 0, 0, 64, 0); A.drawFurn(A.IT[id].cat === 'furn' ? A.IT[id] : A.IT.ornwreath, 0, 0, 1, false); } catch (e) { bad.push(id + ': ' + e.message); } }
+      ok(!bad.length && !errors.length, 'every Christmas icon and furniture piece draws' + bad.join('; ') + errors.slice(0, 2).join(' | '));
+      // Dec 10: not festive yet
+      A.CLK.fixed = new Date(2026, 11, 10, 11, 0).getTime(); await run(0.3); await untilIdle(80); await run(0.3);
+      ok(!A.festiveSeason() && !A.starlightEve(), 'the festive season hasn\'t started on December 10');
+      A.S.newsXmas = 0; A.S.xmas = null;
+      // Christmas Eve morning
+      A.CLK.fixed = new Date(2026, 11, 24, 10, 0).getTime(); await run(0.3); await untilIdle(80); await run(0.5); await untilIdle(40);
+      ok(A.festiveSeason() && A.starlightEve(), 'December 24 is Starlight Eve');
+      ok(A.S.newsXmas === 2026 && A.S.mail.some(m => /Starlight Eve/.test(m.text) && m.att && m.att.id === 'santa') && A.XMAS_RECIPES.every(r => A.S.recipes.includes(r) && A.REC[r]), 'Juniper\'s festive letter teaches the ornament recipes');
+      // ornaments from trees
+      const tree = A.S.objs ? null : null;
+      const fakeTree = { x: 20, y: 20, kind: 'oak', st: 4, fruit: 0, shook: 0 };
+      const M = vm.runInContext('Math', ctxObj), rnd0 = M.random; M.random = () => 0.1;
+      const o1 = A.S.daily.orn || 0, r1 = A.xmasShake(fakeTree), r2 = A.xmasShake(fakeTree); M.random = rnd0;
+      ok(r1 && !r2 && A.S.daily.orn === o1 + 1, 'a shaken tree can drop an ornament, once a day per tree');
+      { let rt = null; for (const o of A.OBJ().values()) if (o.t === 'tree' && o.st >= 4 && !o.fruit && !o.drop && o.ornDay !== A.S.day && o.kind !== 'palm') { rt = o; break; }
+        const cnt = () => { let n = 0; for (const o of A.OBJ().values()) if (o.t === 'item' && /^orn(red|blue|gold)$/.test(o.id)) n++; return n + A.countItem('ornred') + A.countItem('ornblue') + A.countItem('orngold'); };
+        const c0 = cnt(); M.random = () => 0.1; A.S.daily.orn = 0; A.shakeTree(rt); M.random = rnd0;
+        ok(rt && cnt() === c0 + 1, 'shaking a real tree in the festive season drops an ornament'); }
+      // Tinsel
+      A.refreshNpcs(true);
+      const tin = G.npcs.find(n => n.id === 'tinsel');
+      ok(tin, 'Tinsel is in the plaza on Starlight Eve');
+      p.x = tin.x; p.y = tin.y + 80; p.dir = 1; await step();
+      A.uiRun(() => A.talkTo(tin)); await run(0.2);
+      ok(await pickOpt(/Of course/), 'Tinsel asks for help delivering presents');
+      for (let i = 0; i < 20 && (G.busy || G.ui.length); i++) { await press('Space'); await run(0.15); }
+      const X = A.xmasState();
+      ok(X.sack === 1 && A.countItem('santa') >= 1 && A.countItem('sweaterred') >= 1, 'she gives you her gift sack, a hat and a sweater');
+      // deliver to two neighbors through the menus: one right guess, one wrong
+      const res = A.RES();
+      const mkN = v => { let n0 = G.npcs.find(n => n.v && n.v.id === v.id); if (!n0) { n0 = { id: v.id, v, name: v.name, c: Object.assign({ kind: 'animal' }, v), x: p.x, y: p.y, dir: 0, walk: -1, t: 0, emote: null, emT: 0, still: true }; G.npcs.push(n0); } n0.x = p.x; n0.y = p.y - 70; n0.still = true; return n0; };
+      for (const [vi, right] of [[0, true], [1, false]]) {
+        const v = res[vi], n0 = mkN(v), want = A.wishOf(v), fr0 = A.S.vill[v.id].fr;
+        A.uiRun(() => A.talkTo(n0)); await run(0.2);
+        const seen = []; for (let i = 0; i < 30; i++) { const tp = top(); if (tp && tp.kind === 'say' && tp.opts && tp.last && tp.last()) break; seen.push(tp ? tp.kind + ':' + (tp.pages ? String(tp.pages[tp.pi]).slice(0, 50) : '') : '-'); await press('Space'); await run(0.12); }
+        ok(await pickOpt(/present for you/), v.name + ' can get a present ' + (top() && top().opts ? top().opts.join('/') : '') + ' seen=' + seen.join(' > '));
+        for (let i = 0; i < 20 && !(top() && top().kind === 'list'); i++) { await press('Space'); await run(0.15); }
+        ok(top() && top().kind === 'list' && top().rows.length === A.TOYS.length, 'the present picker shows ' + A.TOYS.length + ' wrapped toys');
+        const idx = right ? A.TOYS.indexOf(want) : (A.TOYS.indexOf(want) + 1) % A.TOYS.length;
+        top().sel = idx; await press('Space'); await run(0.2);
+        for (let i = 0; i < 20 && !(top() && top().opts); i++) { await press('Space'); await run(0.15); }
+        await leave();
+        ok(X.done[v.id] && A.S.vill[v.id].fr >= fr0 + (right ? 3 : 1), (right ? 'the toy they wished for' : 'a different toy') + ' makes ' + v.name + ' happy (+' + (A.S.vill[v.id].fr - fr0) + ')');
+        A.uiRun(() => A.talkTo(n0)); await run(0.2);
+        { let o = null; for (let i = 0; i < 20 && !o; i++) { const tp = top(); if (tp && tp.kind === 'say' && tp.opts && tp.last && tp.last()) o = tp.opts; else { await press('Space'); await run(0.1); } }
+          ok(o && !o.some(x => /present/.test(x)), 'one present per neighbor'); }
+        await leave();
+      }
+      ok(X.hits === 1, 'one right guess counted');
+      // finish the rest and report to Tinsel
+      for (const v of res) X.done[v.id] = 1;
+      A.uiRun(() => A.talkTo(tin)); for (let i = 0; i < 40 && (G.busy || G.ui.length || i < 2); i++) { await press('Space'); await run(0.15); }
+      ok(A.countItem('stocking') === 1 && A.countItem('sleigh') === 1 && A.countItem('toytrain') === 1 && X.half && X.all, 'delivering every present earns the stocking, the sleigh and a toy train');
+      errCheck('starlight eve');
+      // Christmas morning
+      A.CLK.fixed = new Date(2026, 11, 25, 9, 0).getTime(); await run(0.3); await untilIdle(80); await run(0.3);
+      A.refreshNpcs(true); ok(!G.npcs.some(n => n.id === 'tinsel'), 'Tinsel has flown home by Christmas morning');
+      A.S.houseLv = 3; A.S.home.items = [{ id: 'stocking', x: 3, y: 0 }]; A.setRoom('home'); G.npcs = []; await run(0.5); await untilIdle(40);
+      ok(A.countItem('tinselphoto') === 1 && X.stock === 1, 'the stocking at home holds a present on December 25');
+      A.setRoom('out'); await run(0.3); A.setRoom('home'); await run(0.5); await untilIdle(20);
+      ok(A.countItem('tinselphoto') === 1, 'only once');
+      A.setRoom('out'); await run(0.2);
+      errCheck('christmas morning');
+      // bigger houses
+      A.S.loan = 0; A.S.houseLv = 3; A.S.acorns = 1000;
+      A.setRoom('hall'); await run(0.3); A.refreshNpcs(true);
+      const jun = G.npcs.find(n => n.staff === 'juniper' || n.id === 'juniper');
+      A.uiRun(() => A.talkTo(jun)); await run(0.2);
+      ok(await pickOpt(/bigger house/), 'Juniper offers a bigger house after the old biggest size');
+      ok(await pickOpt(/Yes, please/), 'say yes');
+      await leave();
+      ok(A.S.houseLv === 4 && A.S.loan === 298000, 'the house grows to size 4 with a 298,000 acorn loan');
+      A.setRoom('home'); await run(0.3);
+      ok(G.rd.w === 14 && G.rd.h === 9, 'the size 4 house is 14 by 9');
+      A.S.houseLv = 5; A.setRoom('out'); A.setRoom('home'); await run(0.3);
+      ok(G.rd.w === 16 && G.rd.h === 10, 'the size 5 house is 16 by 10');
+      await hold('KeyD', 2.5); await hold('KeyS', 2.0);
+      ok(p.x > 12 * TS && p.y > 7 * TS, 'you can walk to the far corner of the biggest house');
+      A.setRoom('out'); await run(0.3);
+      A.S.loan = 0; A.setRoom('hall'); await run(0.3); A.refreshNpcs(true);
+      A.uiRun(() => A.talkTo(G.npcs.find(n => n.staff === 'juniper' || n.id === 'juniper'))); await run(0.2);
+      { let o = null; for (let i = 0; i < 20 && !o; i++) { const tp = top(); if (tp && tp.kind === 'say' && tp.opts && tp.last && tp.last()) o = tp.opts; else { await press('Space'); await run(0.1); } }
+        ok(o && !o.some(x => /bigger/.test(x)), 'size 5 is the biggest'); }
+      await leave();
+      for (const lv of [4, 5]) { A.S.houseLv = lv; try { A.invalidateSprites(); A.buildingSprite(A.BUILD.find(b => b.id === "home")); } catch (e) { bad.push('house ' + lv + ': ' + e.message); } }
+      ok(!bad.length, 'the bigger houses draw from outside' + bad.join('; '));
+      A.S.houseLv = 3; A.S.loan = 0; A.setRoom('out'); await run(0.2);
+      errCheck('bigger house');
+      A.CLK.fixed = clk0; await run(0.3); await untilIdle(80);
+    }
+
     // --- cooking ---
     const nat = A.S.native, other = ['apple', 'orange', 'pear', 'peach', 'cherry'].find(f => f !== nat);
     A.giveItem(nat, 2); A.giveItem(other, 1);
